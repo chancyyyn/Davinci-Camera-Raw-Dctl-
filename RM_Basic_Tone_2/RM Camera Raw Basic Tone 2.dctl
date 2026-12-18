@@ -1,0 +1,626 @@
+// RAWmakase aad871d0. Copyright (c) 2026 RAWmakase contributors. MIT, see LICENSE.txt.
+// ACR3 table: Copyright 2006-2023 Adobe Systems Incorporated. See Adobe-DNG-SDK.txt.
+DEFINE_UI_PARAMS(btMode, Input and Output, DCTLUI_COMBO_BOX, 0, { BT709, BTLog, BTProbe }, { Rec709 Gamma 2.4, AWG3 LogC3 EI800 Relative, Linear ProPhoto S3 Reference })
+DEFINE_UI_PARAMS(btEv, Exposure EV, DCTLUI_SLIDER_FLOAT, 0.0, -5.0, 5.0, 0.01)
+DEFINE_UI_PARAMS(btContrast, Contrast, DCTLUI_SLIDER_FLOAT, 0.0, -100.0, 100.0, 1.0)
+DEFINE_UI_PARAMS(btHighlights, Highlights, DCTLUI_SLIDER_FLOAT, 0.0, -100.0, 100.0, 1.0)
+DEFINE_UI_PARAMS(btShadows, Shadows, DCTLUI_SLIDER_FLOAT, 0.0, -100.0, 100.0, 1.0)
+DEFINE_UI_PARAMS(btWhites, Whites, DCTLUI_SLIDER_FLOAT, 0.0, -100.0, 100.0, 1.0)
+DEFINE_UI_PARAMS(btBlacks, Blacks, DCTLUI_SLIDER_FLOAT, 0.0, -100.0, 100.0, 1.0)
+
+#include "RMColor.h"
+#include "RMBasicData.h"
+#include "RMPeaks.h"
+
+__DEVICE__ float btMix(float a, float b, float t) { return a+(b-a)*t; }
+__DEVICE__ float btSat(float x) { return _clampf(x,0.0f,1.0f); }
+__DEVICE__ float btLow(float3 p) { return _fminf(p.x,_fminf(p.y,p.z)); }
+__DEVICE__ float btHigh(float3 p) { return _fmaxf(p.x,_fmaxf(p.y,p.z)); }
+__DEVICE__ float btLum(float3 p) { return 0.25f*p.x+0.5f*p.y+0.25f*p.z; }
+__DEVICE__ float3 btOne(float x) { return make_float3(x,x,x); }
+__DEVICE__ float3 btClip(float3 p) { return make_float3(btSat(p.x),btSat(p.y),btSat(p.z)); }
+__DEVICE__ float3 btTone(float3 p,float a,float b) {
+    float l=btLow(p), d=btHigh(p)-l;
+    if(d<=1.0e-12f) return btOne(a);
+    return btOne(a)+(p-btOne(l))*((b-a)/d);
+}
+typedef struct {
+    float sensor,top,wp,neg,stretch,refS,refM,refWP,extra,dark,bkey;
+    int rendered,peakRow;
+} BTKeys;
+__DEVICE__ BTKeys btKeys(int rendered,float e,float sensor,float peak,float p99,float p01,float dark,float blackMin) {
+    BTKeys t;
+    float s=(rendered?0.0f:sensor)+e;
+    float m=(rendered?0.0f:_fminf(sensor,peak))+e;
+    t.rendered=rendered;
+    int step=(int)_floorf(e*100.0f+0.5f);
+    t.peakRow=-1;
+    if(step>=-500 && step<=500 && _fabs(e-step/100.0f)<=0.0000005f) {
+        if(rendered && p99>=-1.0f) t.peakRow=(step+500)*17;
+        if(!rendered && sensor==2.0f && peak>=2.0f && p99==-1.0f && p01<=-6.0f)
+            t.peakRow=17017+(step+500)*9;
+    }
+    t.neg=_clampf(s,-1.0f,0.0f);
+    t.wp=s<0.0f?t.neg:_fminf(s,_fmaxf(0.0f,m+1.0f));
+    t.sensor=_clampf(s,-3.0f,4.0f);
+    t.top=_clampf(m,t.sensor-5.0f,t.sensor);
+    float dr=_fmaxf(0.0f,p99-p01);
+    float stretch=_fminf(p99+e+1.0f+0.2f*_fmaxf(0.0f,5.0f-dr),_fmaxf(s,t.neg+1.0f));
+    t.stretch=_clampf(_fminf(p99+1.0f,0.0f)+e,t.sensor-5.0f,t.sensor);
+    float norm=_fminf(stretch-t.neg,_fmaxf(1.0f,t.sensor));
+    t.refS=_clampf(_clampf(t.sensor,norm,norm+5.0f),0.0f,4.0f);
+    t.refM=_fmaxf(norm,-5.0f);
+    t.extra=_fmaxf(0.0f,-5.0f-norm);
+    t.refWP=t.neg<0.0f?t.refS:_fmaxf(t.wp,t.refS);
+    t.dark=dark+e; t.bkey=blackMin+e;
+    return t;
+}
+// white.bin, log axis -16..6. Align negative white points before geometric interpolation.
+__DEVICE__ float btReadW(int r,float x) {
+    float f=(x+16.0f)*8.0f;
+    if(f<=0.0f) return btW[r]*_exp2f(x+16.0f);
+    if(f>=176.0f) return btW[r+176];
+    int i=(int)f;
+    return btMix(btW[r+i],btW[r+i+1],f-i);
+}
+__DEVICE__ float btQuarter(float wp,int s,float x) {
+    float f=_clampf((wp+1.0f)*4.0f,0.0f,24.0f);
+    int i=f>=24.0f?23:(int)f;
+    float t=f-i;
+    int r=(i*17+s)*177;
+    if(t==0.0f) return btReadW(r,x);
+    float a=btReadW(r,x-(wp<0.0f?t*0.25f:0.0f));
+    float b=btReadW(r+3009,x+(wp<0.0f?(1.0f-t)*0.25f:0.0f));
+    if(wp<0.0f && a>0.0f && b>0.0f) return _powf(a,1.0f-t)*_powf(b,t);
+    return btMix(a,b,t);
+}
+__DEVICE__ float btTail(float wp,float x) {
+    if(wp>=0.0f) return btQuarter(wp,8,x);
+    float f=_clampf((x+16.0f)*8.0f,0.0f,176.0f);
+    float a=_floorf(f)*0.125f-16.0f;
+    return btMix(btQuarter(wp,8,a),btQuarter(wp,8,a+0.125f),f-_floorf(f))*_exp2f(_fminf(0.0f,x+16.0f));
+}
+__DEVICE__ float btJoin(float v,float top,float x,float wp) {
+    if(v>=1.0f) return v;
+    float m=btTail(wp,top);
+    return m>=1.0f?v:v+(1.0f-v)*btSat((btTail(wp,x)-m)/(1.0f-m));
+}
+__DEVICE__ float btGrid(float sensor,float peak,int s,float x,float wp) {
+    float fi=_clampf((sensor+3.0f)*2.0f,0.0f,14.0f);
+    float fj=_clampf((sensor-peak)*2.0f,0.0f,10.0f);
+    int i=fi>=14.0f?13:(int)fi, j=fj>=10.0f?9:(int)fj;
+    float y=0.0f;
+    for(int q=0;q<4;q++) {
+        int u=i+q/2, v=j+q%2;
+        float weight=(u==i?1.0f-(fi-i):fi-i)*(v==j?1.0f-(fj-j):fj-j);
+        if(weight<=0.0f) continue;
+        float corner=-3.0f+0.5f*(u-v);
+        int base=((u*11+v)*17+s)*113;
+        float f=_fmaxf(0.0f,(x-corner+14.0f)*8.0f);
+        if(f>112.0f) y+=weight*btJoin(btW3[base+112],corner,x,wp);
+        else {
+            int k=f>=112.0f?111:(int)f;
+            y+=weight*btMix(btW3[base+k],btW3[base+k+1],f-k);
+        }
+    }
+    return y;
+}
+__CONSTANT__ float btAlpha[]={0.0f,0.002f,0.015f,0.063f,0.209f,0.426f,0.646f,0.814f,1.0f};
+__DEVICE__ float btRow(BTKeys t,int s,float x,float def) {
+    if(s==8) return def;
+    if(s<8) return t.neg<0.0f?btQuarter(t.neg,s,x):btGrid(t.sensor,t.top,s,x,t.wp);
+    if(t.rendered) return def+btGrid(t.sensor,t.stretch,s,x,t.wp)-btGrid(t.sensor,t.stretch,8,x,t.wp);
+    float z=x-t.neg;
+    float a=btGrid(t.refS,t.refM,s,z+btAlpha[s-8]*t.extra,t.refWP);
+    float b=btGrid(t.refS,t.refM,8,z,t.refWP);
+    if(t.neg<0.0f) {
+        a=a<=0.0f?0.0f:btTail(t.neg,t.neg+_log2f(a));
+        b=b<=0.0f?0.0f:btTail(t.neg,t.neg+_log2f(b));
+    }
+    return _fmaxf(0.0f,def+a-b);
+}
+// Auto black, Whites zero: the 99 relevant white3 rows, white.bin rows,
+// monotone tails and convex combinations are rising (checked by tables.py).
+// Sample the same two knots on demand instead of rebuilding all 113.
+__DEVICE__ float btDefK(BTKeys t,int k) {
+    float x=t.top-14.0f+0.125f*k;
+    return t.neg<0.0f?btQuarter(t.neg,8,x):btGrid(t.sensor,t.top,8,x,t.wp);
+}
+__DEVICE__ float btDef(BTKeys t,float x,int inv) {
+    if(x<=0.0f) return 0.0f;
+    float start=t.top-14.0f;
+    if(!inv) {
+        float u=_log2f(x);
+        if(u>t.top) return btJoin(btDefK(t,112),t.top,u,t.wp);
+        if(u<=start) return btDefK(t,0)*x/_exp2f(start);
+        float f=(u-start)*8.0f;
+        int k=f>=112.0f?111:(int)f;
+        return btMix(btDefK(t,k),btDefK(t,k+1),f-k);
+    }
+    float floorY=btDefK(t,0);
+    if(x<=floorY) return _exp2f(start)*x/_fmaxf(1.0e-12f,floorY);
+    float cap=btDefK(t,112);
+    if(x>cap) {
+        float l=t.top,h=8.0f;
+        for(int n=0;n<28;n++) {
+            float m=(l+h)*0.5f;
+            if(btJoin(cap,t.top,m,t.wp)<x) l=m; else h=m;
+        }
+        return _exp2f(_fminf(0.5f*(l+h),_fmaxf(t.top,t.wp)));
+    }
+    int l=0,h=112;
+    for(int n=0;n<7;n++) {
+        int m=(l+h)/2;
+        if(btDefK(t,m)<x) l=m; else h=m;
+    }
+    float a=btDefK(t,l),b=btDefK(t,h);
+    return _exp2f(start+0.125f*(l+btSat((x-a)/_fmaxf(1.0e-12f,b-a))));
+}
+// The peak map holds knot INDICES, never rounded curve outputs. Recompute each
+// winning value with the original float math. Non-grid animation and custom
+// scene keys use the exact prefix scan below.
+__DEVICE__ float btIndexed(float v,BTKeys t,int s,float f,int mapRow) {
+    if(v<=0.0f) return 0.0f;
+    float toe=t.rendered?0.002762135864f:0.0f;
+    float start=t.top-14.0f;
+    float x=_log2f(_fmaxf(v,toe));
+    float pos=_clampf((x-start)*8.0f,0.0f,112.0f);
+    int k=pos>=112.0f?111:(int)pos;
+    float2 y=make_float2(0.0f,0.0f);
+    int row=mapRow+(t.rendered?s:s-8);
+    for(int j=0;j<2;j++) {
+        int r=s+j;
+        if(j==1 && f==0.0f) break;
+        int base=113*btPeakMap[row+j];
+        float pair[2];
+        for(int a=0;a<2;a++) {
+            int idx=btPeakK[base+k+a];
+            float z=start+0.125f*idx;
+            float def=t.neg<0.0f?btQuarter(t.neg,8,z):btGrid(t.sensor,t.top,8,z,t.wp);
+            float scale=t.rendered?_exp2f(_fminf(z,0.0f))/_fmaxf(btQuarter(0.0f,8,z),1.0e-9f):1.0f;
+            pair[a]=_fmaxf(0.0f,btRow(t,r,z,def)*scale);
+        }
+        if(j==0) y=make_float2(pair[0],pair[1]);
+        else y=make_float2(btMix(y.x,pair[0],f),btMix(y.y,pair[1],f));
+    }
+    float u=btMix(y.x,y.y,pos-k);
+    if(x>t.top) u=btJoin(u,t.top,x,t.wp);
+    if(x<start) u*=_exp2f(x-start);
+    if(v<toe) u*=v/toe;
+    return u;
+}
+// RAW negative Whites: both neighboring measured rows are monotone. Evaluate
+// only the two endpoints of the segment bracketing each L255 transfer knot.
+__DEVICE__ float btNegativeK(BTKeys t,int s,float f,int k) {
+    float x=t.top-14.0f+0.125f*k;
+    float a=t.neg<0.0f?btQuarter(t.neg,s,x):btGrid(t.sensor,t.top,s,x,t.wp);
+    if(f==0.0f) return a;
+    float b=t.neg<0.0f?btQuarter(t.neg,s+1,x):btGrid(t.sensor,t.top,s+1,x,t.wp);
+    return btMix(a,b,f);
+}
+__DEVICE__ float btTransfer(BTKeys t,int s,float f,float target) {
+    if(target<=0.0f) return 0.0f;
+    float first=btDefK(t,0);
+    if(target<=first) return btNegativeK(t,s,f,0)*target/_fmaxf(1.0e-12f,first);
+    float cap=btDefK(t,112);
+    if(target<=cap) {
+        int l=0,h=112;
+        for(int n=0;n<7;n++) {
+            int m=(l+h)/2;
+            if(btDefK(t,m)<target) l=m; else h=m;
+        }
+        float a=btDefK(t,l),b=btDefK(t,h);
+        float u=btSat((target-a)/_fmaxf(1.0e-12f,b-a));
+        return btMix(btNegativeK(t,s,f,l),btNegativeK(t,s,f,h),u);
+    }
+    float l=t.top,h=8.0f;
+    for(int n=0;n<32;n++) {
+        float m=0.5f*(l+h);
+        if(btJoin(cap,t.top,m,t.wp)<target) l=m; else h=m;
+    }
+    return btJoin(btNegativeK(t,s,f,112),t.top,0.5f*(l+h),t.wp);
+}
+// Evaluate only the needed slider rows. Preserve GlobalTone::new's prefix maxima
+// per row before blending. Inverse mode is for the LogC3 adapter only.
+__DEVICE__ float3 btWhite(float3 p,BTKeys t,float w,int inverse) {
+    p=make_float3(_fmaxf(p.x,0.0f),_fmaxf(p.y,0.0f),_fmaxf(p.z,0.0f));
+    float lo=btLow(p),hi=btHigh(p);
+    if(hi<=0.0f) return p;
+    if(!t.rendered && w==0.0f) return btTone(p,btDef(t,lo,inverse),btDef(t,hi,inverse));
+    float f=(w+1.0f)*8.0f;
+    int s=f>=16.0f?15:(int)f;
+    if(w<0.0f && !t.rendered) {
+        float3 outp=btTone(p,btDef(t,lo,0),btDef(t,hi,0));
+        float lum=btLum(outp);
+        float pos=btSat(lum)*128.0f;
+        int ix=pos>=128.0f?127:(int)pos;
+        float y[2];
+        for(int j=0;j<2;j++) y[j]=btTransfer(t,s,f-s,(ix+j)*0.0078125f);
+        return btClip(outp*(lum>1.0e-12f?btMix(y[0],y[1],pos-ix)/lum:y[1]*128.0f));
+    }
+    if(t.peakRow>=0) {
+        float result[2];
+        for(int j=0;j<2;j++) result[j]=btIndexed(j==0?lo:hi,t,s,f-s,t.peakRow);
+        return btTone(p,result[0],result[1]);
+    }
+    float a=0.0f,b=0.0f,d=0.0f;
+    float tab[113];
+    float start=t.top-14.0f;
+    float toe=t.rendered?0.002762135864f:0.0f;
+    float upper=_log2f(_fmaxf(_fmaxf(hi,toe),1.0e-16f));
+    int end=(int)_clampf((upper-start)*8.0f+1.0f,1.0f,112.0f);
+    for(int k=0;k<=end;k++) {
+        float x=start+0.125f*k;
+        float v=t.neg<0.0f?btQuarter(t.neg,8,x):btGrid(t.sensor,t.top,8,x,t.wp);
+        float scale=t.rendered?_exp2f(_fminf(x,0.0f))/_fmaxf(btQuarter(0.0f,8,x),1.0e-9f):1.0f;
+        d=_fmaxf(d,v*scale);
+        if(w!=0.0f) {
+            a=_fmaxf(a,btRow(t,s,x,v)*scale);
+            if(f>s) b=_fmaxf(b,btRow(t,s+1,x,v)*scale);
+        }
+        tab[k]=w==0.0f?d:btMix(a,b,f-s);
+    }
+    float y[2];
+    for(int j=0;j<2;j++) {
+        float v=j==0?lo:hi;
+        float x=_log2f(_fmaxf(_fmaxf(v,toe),1.0e-16f));
+        float pos=_clampf((x-start)*8.0f,0.0f,112.0f);
+        int k=pos>=112.0f?111:(int)pos;
+        float u=btMix(tab[k],tab[k+1],pos-k);
+        if(x>t.top) u=btJoin(u,t.top,x,t.wp);
+        if(x<start) u*=_exp2f(x-start);
+        if(v<toe) u*=v/toe;
+        y[j]=v<=0.0f?0.0f:u;
+    }
+    return btTone(p,y[0],y[1]);
+}
+
+// Default black, Blacks and positive Blacks without a black point. All are
+// sampled on log2 inputs -16..0. The first Blacks interval spans 1.5 EV.
+__DEVICE__ float btBlackK(int kind,float key,float s,int k) {
+    if(kind==0) {
+        float f=_clampf((key+14.0f)*2.0f,0.0f,14.0f);
+        int i=f>=14.0f?13:(int)f;
+        return btMix(btD[i*129+k],btD[(i+1)*129+k],f-i);
+    }
+    if(kind==1) {
+        float f=btSat(s)*8.0f;
+        int i=f>=8.0f?7:(int)f;
+        return btMix(btN[i*129+k],btN[(i+1)*129+k],f-i);
+    }
+    float f=key<=-6.5f?btSat((key+8.0f)/1.5f):_fminf(10.0f,(key+7.0f)*2.0f);
+    int i=f>=10.0f?9:(int)f;
+    float z=(s+1.0f)*8.0f;
+    int j=z>=16.0f?15:(int)z;
+    int r=(i*17+j)*129+k;
+    return btMix(btMix(btB[r],btB[r+129],z-j),btMix(btB[r+2193],btB[r+2322],z-j),f-i);
+}
+__DEVICE__ float btBlackAt(int kind,float key,float s,float v) {
+    float f=_clampf((_log2f(_fmaxf(v,1.0e-16f))+16.0f)*8.0f,0.0f,128.0f);
+    int i=f>=128.0f?127:(int)f;
+    return btMix(btBlackK(kind,key,s,i),btBlackK(kind,key,s,i+1),f-i)*_fminf(1.0f,v*65536.0f);
+}
+__DEVICE__ float btCorrectK(float cal,float dark,float s,int k) {
+    float y=_exp2f(-16.0f+k*0.125f);
+    float floorY=btBlackK(0,cal,0.0f,0);
+    float x;
+    if(y<floorY) x=y/_fmaxf(floorY,1.0e-12f)/65536.0f;
+    else {
+        int l=0,h=128;
+        for(int j=0;j<7;j++) {
+            int m=(l+h)/2;
+            if(btBlackK(0,cal,0.0f,m)<y) l=m; else h=m;
+        }
+        float a=btBlackK(0,cal,0.0f,l),b=btBlackK(0,cal,0.0f,h);
+        x=_exp2f(-16.0f+0.125f*(l+btSat((y-a)/_fmaxf(b-a,1.0e-12f))));
+    }
+    if(s>0.25f) return x;
+    if(s==0.25f) return btBlackAt(1,0.0f,0.0f,x);
+    float before=btBlackAt(0,cal,0.0f,x);
+    float low=_fmaxf(0.0f,y+(btBlackAt(0,dark,0.0f,x)-before));
+    if(s<=0.0f) return low;
+    float ref=_fmaxf(0.0f,y+(btBlackAt(0,-8.0f,0.0f,x)-before));
+    float start=btBlackAt(2,-8.0f,0.0f,ref),now=btBlackAt(2,-8.0f,s,ref),end=btBlackAt(2,-8.0f,0.25f,ref);
+    float share=end-start>1.0e-9f?btSat((now-start)/(end-start)):4.0f*s;
+    return low+_fmaxf(0.0f,btBlackAt(1,0.0f,0.0f,x)-low)*share;
+}
+__DEVICE__ float btBlack(float v,BTKeys t,float s,int inverse) {
+    float cal=t.top-14.0f;
+    if(!t.rendered && v<1.0f && v>0.0f && (s>0.0f || _clampf(cal,-14.0f,-7.0f)!=_clampf(t.dark,-14.0f,-7.0f))) {
+        if(inverse) {
+            int l=0,h=128;
+            for(int j=0;j<7;j++) {
+                int m=(l+h)/2;
+                if(btCorrectK(cal,t.dark,0.0f,m)<v) l=m; else h=m;
+            }
+            float a=btCorrectK(cal,t.dark,0.0f,l),b=btCorrectK(cal,t.dark,0.0f,h);
+            if(v<a) return v/_fmaxf(a,1.0e-12f)/65536.0f;
+            return _exp2f(-16.0f+0.125f*(l+btSat((v-a)/_fmaxf(b-a,1.0e-12f))));
+        }
+        float f=_clampf((_log2f(v)+16.0f)*8.0f,0.0f,128.0f);
+        int i=f>=128.0f?127:(int)f;
+        v=btMix(btCorrectK(cal,t.dark,s,i),btCorrectK(cal,t.dark,s,i+1),f-i)*_fminf(1.0f,v*65536.0f);
+    }
+    return (s<0.0f || (t.rendered && s>0.0f))?btBlackAt(2,t.bkey,s,v):v;
+}
+__DEVICE__ float3 btBlacksRGB(float3 p,BTKeys t,float b,int inverse) {
+    float3 q=make_float3(btBlack(p.x,t,b,inverse),btBlack(p.y,t,b,inverse),btBlack(p.z,t,b,inverse));
+    if(!t.rendered && b>0.25f) {
+        float l=btLum(q);
+        float x=_fmaxf(l,1.0e-12f);
+        return btClip(q*(l>=1.0f?1.0f:btBlackAt(1,0.0f,(b-0.25f)/0.75f,x)/x));
+    }
+    return q;
+}
+// rendered.rs: invert PV2012 ACR3 first, then the default no-black S3 table.
+__DEVICE__ float btInv(float v,int acr) {
+    if(v<=0.0f) return 0.0f;
+    if(acr && v>=1.0f) return 1.0f;
+    if(!acr && v<=btRendered[0]) return _exp2f(-24.0f)*v/_fmaxf(1.0e-30f,btRendered[0]);
+    int l=0,h=acr?1024:4096;
+    for(int n=0;n<(acr?10:12);n++) {
+        int m=(l+h)/2;
+        float y=acr?btACR[m]:btRendered[m];
+        if(y<v) l=m; else h=m;
+    }
+    float a=acr?btACR[l]:btRendered[l],b=acr?btACR[h]:btRendered[h];
+    float k=l+btSat((v-a)/_fmaxf(1.0e-30f,b-a));
+    return acr?k/1024.0f:_exp2f(-24.0f+k/128.0f);
+}
+__DEVICE__ float btProfile(float x,int inverse) {
+    if(inverse) return btInv(x,1);
+    float f=btSat(x)*1024.0f;
+    int k=f>=1024.0f?1023:(int)f;
+    return btMix(btACR[k],btACR[k+1],f-k);
+}
+__DEVICE__ float3 btPV(float3 p,int inverse) {
+    p=btClip(p);
+    float l=btLow(p),h=btHigh(p),d=h-l;
+    if(d<=1.0e-8f) return btOne(btProfile(h,inverse));
+    float mid=_fmaxf(_fminf(p.x,p.y),_fminf(_fmaxf(p.x,p.y),p.z));
+    float r=btSat((mid-l)/d);
+    float a=0.5f*r*r*(1.0f-r), b=0.5f*r*(1.0f-r)*(1.0f-r);
+    float u=btProfile(h-a*d,inverse),v=btProfile(l+b*d,inverse);
+    return btTone(p,btSat(((1.0f-a)*v-b*u)/(1.0f-a-b)),btSat(((1.0f-b)*u-a*v)/(1.0f-a-b)));
+}
+__DEVICE__ float3 btScene(float3 p) {
+    float3 q=btPV(p,1);
+    return btTone(q,btInv(btLow(q),0),btInv(btHigh(q),0));
+}
+__DEVICE__ float btEnc(float x) { return x<=0.0031308f?12.92f*x:1.055f*_powf(x,1.0f/2.4f)-0.055f; }
+__DEVICE__ float btDec(float x) { return x<=0.04045f?x/12.92f:_powf((x+0.055f)/1.055f,2.4f); }
+__DEVICE__ float btChartAt(int r,float x) {
+    if(r==3) return x;
+    float f=_clampf(x*64.0f-0.5f,-0.5f,63.5f);
+    int i=(int)_clampf(f,0.0f,62.0f);
+    int k=(r>3?r-1:r)*64+i;
+    return btSat(btMix(btChart[k],btChart[k+1],f-i));
+}
+// basic_tone::contrast_at. Cancel the matching gamma 2.2 powers on either side.
+__DEVICE__ float btContrastK(float x,float s,float power) {
+    float u=btEnc(_powf(btDec(x),power));
+    float f=_fabs(s)<=0.5f?3.0f+4.0f*s:(s>0.0f?4.0f:2.0f)+2.0f*s;
+    int i=f>=6.0f?5:(int)f;
+    float y=btMix(btChartAt(i,u),btChartAt(i+1,u),f-i);
+    return btEnc(_powf(btDec(y),1.0f/power));
+}
+__DEVICE__ float btContrastAt(float x,float s,float power) {
+    float f=btSat(x)*1024.0f;
+    int i=f>=1024.0f?1023:(int)f;
+    return btMix(btContrastK(i/1024.0f,s,power),btContrastK((i+1)/1024.0f,s,power),f-i);
+}
+__DEVICE__ float3 btS5(float3 p,float s,float pivot) {
+    if(s==0.0f) return p;
+    p=btClip(p);
+    p=make_float3(btEnc(p.x),btEnc(p.y),btEnc(p.z));
+    float power=_log2f(btDec(0.5559f))/_log2f(btDec(pivot));
+    float l=btLow(p),h=btHigh(p),d=h-l;
+    if(d<=1.0e-8f) return btOne(btDec(btSat(btContrastAt(l,s,power))));
+    float m=_clampf(p.x+p.y+p.z-l-h,l,h);
+    float r=(m-l)/d,u=0.5f*r*(1.0f-r);
+    float a=btContrastAt(l+u*(h-m),s,power);
+    float b=btContrastAt(h-u*(m-l),s,power);
+    float span=(b-a)/(1.0f-u);
+    float3 q=btTone(p,btSat(a-span*u*(1.0f-r)),btSat(b+span*u*r));
+    return make_float3(btDec(q.x),btDec(q.y),btDec(q.z));
+}
+// S2: linear ProPhoto -> linear Rec.709 -> Rec.2020 -> exposure -> Rec.709 -> ProPhoto.
+__DEVICE__ float3 btS2(float3 p,float ev) {
+    float3 q=rmRGB(p);
+    float3 a=make_float3(
+        0.627404f*q.x+0.329283f*q.y+0.043313f*q.z,
+        0.069097f*q.x+0.919540f*q.y+0.011362f*q.z,
+        0.016391f*q.x+0.088013f*q.y+0.895595f*q.z)*_exp2f(ev);
+    return rmPro(make_float3(
+        1.660491f*a.x-0.587641f*a.y-0.072850f*a.z,
+       -0.124550f*a.x+1.132900f*a.y-0.008349f*a.z,
+       -0.018151f*a.x-0.100579f*a.y+1.118730f*a.z));
+}
+#include "RMLocalData.h"
+#include "RMGuide.h"
+// Approximation of the 512-edge map, rule and Pair from RAWmakase local_tone*.
+// Scene luminance in stops. The center pixel is evaluated through the full input adapter.
+__DEVICE__ float rmLevel(float3 p) {
+    return _log2f(_fmaxf(0.00006103515625f,0.2880402f*p.x+0.7118741f*p.y+0.0000857f*p.z));
+}
+__DEVICE__ float rmQuickInv(float v,int acr) {
+    float u=16384.0f*_sqrtf(btSat(v));
+    int k=u>=16384.0f?16383:(int)u;
+    if(acr) return btMix(rmPVInv[k],rmPVInv[k+1],u-k);
+    return btMix(rmS3Inv[k],rmS3Inv[k+1],u-k);
+}
+__DEVICE__ float3 rmSceneGuide(float3 p) {
+    p=btClip(p);
+    float l=btLow(p),h=btHigh(p),d=h-l;
+    float mid=_fmaxf(_fminf(p.x,p.y),_fminf(_fmaxf(p.x,p.y),p.z));
+    float r=btSat((mid-l)/_fmaxf(d,1.0e-8f));
+    float a=0.5f*r*r*(1.0f-r),b=0.5f*r*(1.0f-r)*(1.0f-r);
+    float u=rmQuickInv(h-a*d,1),v=rmQuickInv(l+b*d,1);
+    float3 q=btTone(p,btSat(((1.0f-a)*v-b*u)/(1.0f-a-b)),btSat(((1.0f-b)*u-a*v)/(1.0f-a-b)));
+    return btTone(q,rmQuickInv(btLow(q),0),rmQuickInv(btHigh(q),0));
+}
+__DEVICE__ float rmSample(__TEXTURE__ tr,__TEXTURE__ tg,__TEXTURE__ tb,int x,int y,int w,int h,int mode,float ev) {
+    x=x<0?0:(x>=w?w-1:x); y=y<0?0:(y>=h?h-1:y);
+    float3 v=make_float3(_tex2D(tr,x,y),_tex2D(tg,x,y),_tex2D(tb,x,y));
+    if(mode!=2) v=rmInput(v,mode);
+    if(mode==0) v=rmSceneGuide(v);
+    return rmLevel(v*_exp2f(ev));
+}
+typedef struct { float x;float y;float z;float clipped; } RMFrame;
+// Same screen coordinates regardless of lane count. Quantized sums avoid group seams.
+__DEVICE__ RMFrame rmStats(__TEXTURE__ tr,__TEXTURE__ tg,__TEXTURE__ tb,int w,int h,int mode,float ev) {
+    float m=0.0f,v=0.0f,tex=0.0f,top=-14.0f;
+    int dr=(int)(_fmaxf(w,h)/256.0f+0.5f); if(dr<1)dr=1;
+    int lane=0,lanes=1;
+#ifdef DEVICE_IS_METAL
+    lanes=(int)simd_sum(1u);
+    lane=(int)simd_prefix_exclusive_sum(1u);
+#endif
+    for(int i=lane;i<128;i+=lanes) {
+        int x=(2*i+1)*w/256,y=(2*((i*49)%128)+1)*h/256;
+        float a=rmSample(tr,tg,tb,x,y,w,h,mode,ev);
+        a=_floorf(a*1024.0f+0.5f)/1024.0f;
+        m+=a; v+=_floorf(a*a*512.0f+0.5f)/512.0f; top=_fmaxf(a,top);
+        if(i<32) {
+            float b=rmSample(tr,tg,tb,x+dr,y+dr,w,h,mode,ev);
+            tex+=_floorf(1024.0f*_fminf(1.25f,_fabs(a-b))+0.5f)/1024.0f;
+        }
+    }
+#ifdef DEVICE_IS_METAL
+    m=simd_sum(m); v=simd_sum(v); tex=simd_sum(tex); top=simd_max(top);
+#endif
+    RMFrame frame;
+    frame.x=m/128.0f;
+    frame.y=_sqrtf(_fmaxf(0.0f,v/128.0f-frame.x*frame.x));
+    frame.z=tex/32.0f;
+    frame.clipped=btSat((1.9f*frame.y-(top-frame.x))/_fmaxf(0.25f,0.9f*frame.y));
+    return frame;
+}
+__DEVICE__ float rmResidual(float x) { return x*_exp2f(-0.320598898f*x*x); }
+// Approximate Laplacian reconstruction on nested rings. Remap at the two adjacent
+// half-stop knots. Subtract each ring's detail correction from the original level.
+__DEVICE__ float rmBase(__TEXTURE__ tr,__TEXTURE__ tg,__TEXTURE__ tb,int x,int y,int w,int h,int mode,float ev,float own) {
+    float unit=_fmaxf(1.0f,_fmaxf(w,h)/512.0f);
+    float g=own,base=own,r=unit,guide=1.0f;
+    for(int level=0;level<7;level++) {
+        if(r>0.55f*_fminf(w,h)) break;
+        float k=_floorf(g*2.0f)*0.5f,t=(g-k)*2.0f;
+        float s=0.0f,ss=0.0f,rem=0.0f;
+        int a=(int)(r+0.5f),b=(int)(r*0.70710678f+0.5f);
+        for(int j=0;j<8;j++) {
+            int dx=j<2?(j==0?a:-a):(j<4?0:((j&1)?b:-b));
+            int dy=j<2?0:(j<4?(j==2?a:-a):(j<6?b:-b));
+            float z=rmSample(tr,tg,tb,x+dx,y+dy,w,h,mode,ev);
+            s+=z; ss+=z*z;
+            rem+=btMix(rmResidual(z-k),rmResidual(z-k-0.5f),t);
+        }
+        float nearRem=btMix(rmResidual(g-k),rmResidual(g-k-0.5f),t);
+        float mean=(s+g*4.0f)/12.0f;
+        float var=_fmaxf(0.0f,(ss+g*g*4.0f)/12.0f-mean*mean);
+        if(level==0) {
+            float d=(own-mean)*(0.05f/(var+0.05f));
+            guide=_exp2f(-0.320598898f*d*d);
+        }
+        base+=guide*(rem-8.0f*nearRem)/12.0f;
+        g=mean;
+        guide*=_exp2f(-0.320598898f*(g-own)*(g-own));
+        r*=2.0f;
+    }
+    return base;
+}
+__DEVICE__ float rmRead(int offset,float f) {
+    f=_clampf(f,0.0f,47.0f);
+    int i=f>=47.0f?46:(int)f;
+    return btMix(rmLocalBank[offset+i],rmLocalBank[offset+i+1],f-i);
+}
+__DEVICE__ float rmRatio(float r,int same) {
+    r=btSat(r);
+    return same?_powf(r,1.7f):(1.0f-_exp2f(-3.4624681f*r))/0.90928205f;
+}
+__DEVICE__ float rmGain(RMFrame stats,float base,float own,float s,float h,int rendered,float ev) {
+    float x=_clampf(stats.x+9.0f,0.0f,10.0f);
+    float y=_clampf((stats.y-0.5f)/0.75f,0.0f,5.0f);
+    float z=_clampf((stats.z-0.02f)/0.28f,0.0f,2.0f);
+    int ix=x>=10.0f?9:(int)x,iy=y>=5.0f?4:(int)y,iz=z>=2.0f?1:(int)z;
+    x-=ix; y-=iy; z-=iz;
+    int ks=s>0.0f?0:2,kh=h>0.0f?3:1;
+    int c=s>0.0f?(h>0.0f?0:2):(h>0.0f?3:1);
+    float a=_fabs(s),b=_fabs(h),fs=0.0f,fh=0.0f,shift=0.0f;
+    if(a>0.0f && b>0.0f) {
+        fs=rmRatio(b/a,c<2); fh=rmRatio(a/b,c<2);
+        shift=_fminf(a,b)*rmRatio(_fminf(a,b)/_fmaxf(a,b),c<2);
+    }
+    float u=btSat((base-ev+11.0f)*0.25f),v=btSat((base-ev+2.5f)*0.4f);
+    float sw=(rendered && s>0.0f)?0.65f+0.35f*u*u*(3.0f-2.0f*u):1.0f;
+    float hw=(rendered && h>0.0f)?1.0f-0.20f*v*v*(3.0f-2.0f*v):1.0f;
+    float sum=0.0f;
+    for(int group=0;group<2;group++) {
+      float mixGroup=group?stats.clipped:1.0f-stats.clipped;
+      if(mixGroup<=0.0f)continue;
+      for(int i=0;i<8;i++) {
+        int xx=i&1, yy=(i>>1)&1,zz=i>>2;
+        int row=404*(group*198+ix+xx+11*(iy+yy+6*(iz+zz)));
+        float weight=(xx?x:1.0f-x)*(yy?y:1.0f-y)*(zz?z:1.0f-z);
+        float delta=ix+xx-9.0f-_clampf(stats.x,-9.0f,1.0f);
+        float lo=rmLocalBank[row],pl=rmLocalBank[row+2];
+        float f=(base+delta-lo)*48.0f/(rmLocalBank[row+1]-lo)-0.5f;
+        float p=(own+delta-pl)*48.0f/(rmLocalBank[row+3]-pl)-0.5f;
+        float sg=rmRead(row+4+ks*48,f)*sw,hg=rmRead(row+4+kh*48,f)*hw;
+        sg=btMix(sg,rmLocalBank[row+388+ks],fs*rmLocalBank[row+392+2*c]);
+        hg=btMix(hg,rmLocalBank[row+388+kh],fh*rmLocalBank[row+393+2*c]);
+        sum+=mixGroup*weight*(a*(sg+rmRead(row+196+ks*48,p))+b*(hg+rmRead(row+196+kh*48,p))+shift*rmLocalBank[row+400+c]);
+    }
+    }
+    return sum;
+}
+__DEVICE__ float3 transform(int p_Width,int p_Height,int p_X,int p_Y,__TEXTURE__ p_TexR,__TEXTURE__ p_TexG,__TEXTURE__ p_TexB) {
+    float p_R=_tex2D(p_TexR,p_X,p_Y),p_G=_tex2D(p_TexG,p_X,p_Y),p_B=_tex2D(p_TexB,p_X,p_Y);
+    float3 src=make_float3(p_R,p_G,p_B);
+    if(btEv==0.0f && btContrast==0.0f && btHighlights==0.0f && btShadows==0.0f && btWhites==0.0f && btBlacks==0.0f) return src;
+    float btSensor=2.0f,btPeak=2.0f,btP99=-1.0f,btP01=-10.0f,btDark=-12.0f,btBlackMin=-12.0f,btPivot=0.5f;
+    int mode=btMode;
+    int rendered=mode==0;
+    float3 p=mode==2?src:rmInput(src,mode);
+    if(rendered) p=btScene(p);
+    // Keep detail above the chosen virtual sensor white. Evaluate the RGB ray
+    // on its boundary and restore the excess in scene light after inversion.
+    float excess=1.0f;
+    if(mode==1) {
+        float limit=_exp2f(_fminf(4.0f,btSensor));
+        float peak=btHigh(p);
+        // Extend the toe below 1/512 on a ray, away from zero plateaus
+        // of the 16-bit calibration. Absolute black remains at black.
+        if(peak<=1.0e-12f) return rmOutput(btOne(0.0f),mode);
+        excess=peak/_clampf(peak,0.001953125f,limit);
+        p=p*(1.0f/excess);
+    }
+    BTKeys t=btKeys(rendered,btEv,btSensor,btPeak,btP99,btP01,btDark,btBlackMin);
+    float3 exposed=btS2(p,btEv);
+    float gainEV=0.0f;
+    if(btHighlights!=0.0f || btShadows!=0.0f) {
+        float own=rmLevel(exposed*excess);
+        float base=rmBase(p_TexR,p_TexG,p_TexB,p_X,p_Y,p_Width,p_Height,mode,btEv,own);
+        RMFrame stats=rmStats(p_TexR,p_TexG,p_TexB,p_Width,p_Height,mode,btEv);
+        gainEV=rmGain(stats,base,own,btShadows*0.01f,btHighlights*0.01f,rendered,btEv);
+        exposed=exposed*_exp2f(gainEV);
+    }
+    float3 q=btWhite(exposed,t,btWhites/100.0f,0);
+    q=btBlacksRGB(q,t,btBlacks/100.0f,0);
+    if(rendered) q=btPV(q,0);
+    q=btS5(q,btContrast/100.0f,btPivot);
+    if(mode==2) return q;
+    if(mode==1) {
+        // Relative scene adapter: undo the neutral S3 in reverse order. No ACR3 look.
+        BTKeys base=btKeys(0,0.0f,btSensor,btPeak,btP99,btP01,btDark,btBlackMin);
+        q=btBlacksRGB(btClip(q),base,0.0f,1);
+        q=btWhite(btClip(q),base,0.0f,1)*excess;
+        // Negative out-of-gamut AWG3 channels on the linear branch of LogC3
+        // can otherwise produce extreme negative codes when restoring excess.
+        // Preserve incoming sub-zero headroom, never extend it farther.
+        float3 video=rmOutput(q,mode);
+        return make_float3(_fmaxf(video.x,_fminf(0.0f,p_R)),
+                           _fmaxf(video.y,_fminf(0.0f,p_G)),
+                           _fmaxf(video.z,_fminf(0.0f,p_B)));
+    }
+    return rmOutput(q,mode);
+}

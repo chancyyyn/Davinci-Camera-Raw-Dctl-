@@ -1,0 +1,142 @@
+// Port of RAWmakase color_mixer.rs, SDR band controls, aad871d0.
+// Copyright (c) 2026 RAWmakase contributors. MIT, see LICENSE.txt.
+DEFINE_UI_PARAMS(rmSpace, Input and Output, DCTLUI_COMBO_BOX, 0, { RM709, RMARRI, RMDWG, RMPRO }, { Rec709 Gamma 2.4, AWG3 LogC3 EI800, DWG Intermediate, Linear ProPhoto D50 })
+DEFINE_UI_PARAMS(mxRedH, Red Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxRedS, Red Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxRedL, Red Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxOrangeH, Orange Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxOrangeS, Orange Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxOrangeL, Orange Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxYellowH, Yellow Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxYellowS, Yellow Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxYellowL, Yellow Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxGreenH, Green Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxGreenS, Green Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxGreenL, Green Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxAquaH, Aqua Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxAquaS, Aqua Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxAquaL, Aqua Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxBlueH, Blue Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxBlueS, Blue Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxBlueL, Blue Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxPurpleH, Purple Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxPurpleS, Purple Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxPurpleL, Purple Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxMagentaH, Magenta Hue, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxMagentaS, Magenta Saturation, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(mxMagentaL, Magenta Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+
+#include "RMColor.h"
+#include "RMMixerData.h"
+
+// Same axis order as color_mixer_chart.bin. Store signed samples exactly.
+__DEVICE__ float3 rmCell(int tableIndex, int cell, float w) {
+    int i=tableIndex*3888+cell;
+    float scale=1.0f/8000.0f;
+    float h=rmChart[i]*scale;
+    float s=rmChart[i+1296]*scale;
+    float v=rmChart[i+2592]*scale;
+    // Even (negative) tables interpolate the saturation factor, before 3D lookup.
+    float ds=(tableIndex%2==0) ? _log2f(_fmaxf(0.001f,1.0f+w*(_exp2f(s)-1.0f))) : s*w;
+    return make_float3(h*w,ds,v*w);
+}
+__DEVICE__ float rmWrap(float x) { return x-_floorf(x); }
+__DEVICE__ float3 rmFromHSV(float h, float s, float v) {
+    float c=v*s;
+    float x=c*(1.0f-_fabs(h-2.0f*_floorf(h*0.5f)-1.0f));
+    int part=(int)h;
+    float3 q;
+    if (part==0) q=make_float3(c,x,0.0f);
+    else if (part==1) q=make_float3(x,c,0.0f);
+    else if (part==2) q=make_float3(0.0f,c,x);
+    else if (part==3) q=make_float3(0.0f,x,c);
+    else if (part==4) q=make_float3(x,0.0f,c);
+    else q=make_float3(c,0.0f,x);
+    return make_float3(q.x+v-c,q.y+v-c,q.z+v-c);
+}
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    float3 src=make_float3(p_R,p_G,p_B);
+    int sliders[24];
+    sliders[0]=mxRedH;
+    sliders[1]=mxRedS;
+    sliders[2]=mxRedL;
+    sliders[3]=mxOrangeH;
+    sliders[4]=mxOrangeS;
+    sliders[5]=mxOrangeL;
+    sliders[6]=mxYellowH;
+    sliders[7]=mxYellowS;
+    sliders[8]=mxYellowL;
+    sliders[9]=mxGreenH;
+    sliders[10]=mxGreenS;
+    sliders[11]=mxGreenL;
+    sliders[12]=mxAquaH;
+    sliders[13]=mxAquaS;
+    sliders[14]=mxAquaL;
+    sliders[15]=mxBlueH;
+    sliders[16]=mxBlueS;
+    sliders[17]=mxBlueL;
+    sliders[18]=mxPurpleH;
+    sliders[19]=mxPurpleS;
+    sliders[20]=mxPurpleL;
+    sliders[21]=mxMagentaH;
+    sliders[22]=mxMagentaS;
+    sliders[23]=mxMagentaL;
+    int active=0;
+    for (int j=0; j<24; j++) if (sliders[j]!=0) active=1;
+    if (!active) return src;
+    float3 p=rmInput(src,rmSpace);
+    p=make_float3(_fmaxf(0.0f,p.x),_fmaxf(0.0f,p.y),_fmaxf(0.0f,p.z));
+    float v=_fmaxf(p.x,_fmaxf(p.y,p.z));
+    if (v<=1.0e-6f) return src;
+    float d=v-_fminf(p.x,_fminf(p.y,p.z));
+    float h=0.0f, s=d/v;
+    if (d>=1.0e-9f) {
+        if (v==p.x) {
+            float a=(p.y-p.z)/d;
+            h=(a<0.0f ? a+6.0f : a)/6.0f;
+        } else if (v==p.y) h=((p.z-p.x)/d+2.0f)/6.0f;
+        else h=((p.x-p.y)/d+4.0f)/6.0f;
+    }
+    // 36 x 6 x 6 cell centres. These HSV coordinates only address the measured grids.
+    float fh=rmWrap(h)*36.0f-0.5f;
+    float fs=_clampf(_sqrtf(_clampf(s,0.0f,1.0f))*6.0f-0.5f,0.0f,5.0f);
+    float fv=_clampf(_powf(_clampf(v,0.0f,1.0f),0.45f)*6.0f-0.5f,0.0f,5.0f);
+    int h0=(int)_floorf(fh), s0=(int)fs, v0=(int)fv;
+    float th=fh-h0, ts=fs-s0, tv=fv-v0;
+    int cells[8];
+    float weights[8];
+    float3 delta[8];
+    for (int n=0; n<8; n++) {
+        int dh=n/4, ds=(n/2)%2, dv=n%2;
+        int si=s0<5 ? s0+ds : 5;
+        int vi=v0<5 ? v0+dv : 5;
+        cells[n]=(((h0+dh+36)%36)*6+si)*6+vi;
+        weights[n]=(dh ? th : 1.0f-th)*(ds ? ts : 1.0f-ts)*(dv ? tv : 1.0f-tv);
+        delta[n]=make_float3(0.0f,0.0f,0.0f);
+    }
+    // Gather only the eight cells needed by this pixel. Sum sliders in recipe order.
+    for (int j=0; j<24; j++) {
+        if (sliders[j]!=0) {
+            float amount=sliders[j]/100.0f;
+            float w=_fminf(1.0f,_fabs(amount));
+            if (j%3==2) w=_powf(w,amount<0.0f ? 1.6f : 0.79f);
+            int tableIndex=j*2+(amount>0.0f ? 1 : 0);
+            for (int n=0; n<8; n++) {
+                float3 add=rmCell(tableIndex,cells[n],w);
+                delta[n].x+=add.x;
+                delta[n].y+=add.y;
+                delta[n].z+=add.z;
+            }
+        }
+    }
+    float3 change=make_float3(0.0f,0.0f,0.0f);
+    for (int n=0; n<8; n++) {
+        change.x+=delta[n].x*weights[n];
+        change.y+=delta[n].y*weights[n];
+        change.z+=delta[n].z*weights[n];
+    }
+    float3 q=rmFromHSV(rmWrap(h+change.x)*6.0f,
+        _clampf(s*_exp2f(change.y),0.0f,1.0f),v*_exp2f(change.z));
+    return rmOutput(q,rmSpace);
+}
