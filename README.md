@@ -2,15 +2,19 @@
 
 ## 创作初心
 
-我做这套 DCTL 的初心很简单，就是想把 Lightroom（LR）和 Adobe Camera Raw 里的曝光与色彩调节方式移植到达芬奇（DaVinci Resolve）里，让调视频也能有修照片时熟悉的手感。
+我在达芬奇里调视频时，经常会冒出一个念头：“要是能像在 PS 里修照片那样调这段画面就好了。”
 
-比如调一段逆光人像，我希望能先把脸提亮，保留窗外的高光层次，再单独微调肤色和天空的蓝色。这也是我把基础影调、HSL 混色和色彩分级做成三个独立工具的原因。
+达芬奇的高光、阴影和几组色轮，我一直用得不太顺手。比如拍了一段逆光的人像，窗外的亮度刚刚好，我只想把脸再提亮一点。来回调了几次，脸是亮了，窗外那点好看的光也跟着变了。
+
+换到 Photoshop 的 Camera Raw 里，我就很喜欢那几根滑块的手感。提一点阴影，压一点高光，再到混色器里把肤色里的橙色收一点。每拉一下，画面的变化都和我心里想的很接近。
+
+后来我就想，既然修照片时用得这么顺手，为什么不把这套操作搬到达芬奇里？于是有了这三个 DCTL。我想把自己在 Photoshop 和 Lightroom 里用惯的曝光、混色和色彩分级方式，也带到视频调色里。
 
 ## 下载与安装包
 
 适用于 **DaVinci Resolve Studio 21**。三个 DCTL 可以单独使用，也可以串联在不同节点上。无需安装 Python、Rust 或其他插件。
 
-**[下载 macOS 安装包](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v1.0.0/Camera-Raw-DCTL-1.0.0-macOS.pkg)** · **[下载手动安装 ZIP](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v1.0.0/Camera-Raw-DCTL-1.0.0.zip)** · [版本说明与 SHA-256 校验值](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/tag/v1.0.0)
+**[下载 macOS 安装包](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v1.0.1/Camera-Raw-DCTL-1.0.1-macOS.pkg)** · **[下载手动安装 ZIP](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v1.0.1/Camera-Raw-DCTL-1.0.1.zip)** · [版本说明与 SHA-256 校验值](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/tag/v1.0.1)
 
 已在 macOS、Apple Silicon M1 Pro、Metal 和 Resolve Studio 21.1.1 上测试。其他平台及 Resolve 免费版尚未验证。
 
@@ -22,7 +26,7 @@
 
 ## 安装
 
-两种方式任选一种。更新前请先备份 LUT 目录里的同名文件夹，尤其是自己修改过的文件。安装包会更新同路径的文件。
+两种方式任选一种。ZIP 根目录附有 `README.md`，macOS 安装器的“自述”页面也可以阅读这份说明。更新前请先备份 LUT 目录里的同名文件夹，尤其是自己修改过的文件。安装包会更新同路径的文件。
 
 ### macOS 安装包
 
