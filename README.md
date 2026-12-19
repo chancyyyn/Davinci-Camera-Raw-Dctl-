@@ -1,6 +1,6 @@
 # DaVinci Camera Raw DCTL
 
-一直觉得达芬奇的色轮和滑块不太顺手，还是更喜欢 PS 和 LR 里的调色手感。于是就做了这组 DCTL，把 PS 里常用的调色模块搬到了达芬奇里。
+总觉得达芬奇的色轮和滑块不太顺手，还是更喜欢 PS 和 LR 里的调色手感。于是就做了这组 DCTL，把 PS 里常用的调色模块搬到了达芬奇里。
 
 这五个 DCTL 对应 **Photoshop 里的 Adobe Camera Raw（ACR）和 Lightroom（LR）** 中的基本、曲线、混色器、颜色分级和校准面板。它们基于 [RAWmakase](https://github.com/pch/rawmakase/tree/aad871d09cef1e3308afa733aee3f83b093701c0) 的开源算法和 Camera Raw 18.7 的实测数据，尽量让你在 **DaVinci Resolve** 里拉动滑块时，也能得到修照片时熟悉的曝光和色彩变化。
 
