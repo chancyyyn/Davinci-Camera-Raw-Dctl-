@@ -1,0 +1,547 @@
+name,mode,seconds,frame,playing
+bypass,0,0.25545,16.0,True
+bypass,0,0.5141,22.0,True
+bypass,0,0.78025,28.0,True
+bypass,0,1.03582,35.0,True
+bypass,0,1.28663,41.0,True
+bypass,0,1.53861,47.0,True
+bypass,0,1.79407,53.0,True
+bypass,0,2.0503,59.0,True
+bypass,0,2.30813,66.0,True
+bypass,0,2.56197,72.0,True
+bypass,0,2.81807,78.0,True
+bypass,0,3.07263,85.0,True
+bypass,0,3.32768,91.0,True
+bypass,0,3.58361,97.0,True
+bypass,0,3.83837,103.0,True
+bypass,0,4.09349,107.0,True
+bypass,0,4.34658,111.0,True
+bypass,0,4.60261,116.0,True
+bypass,0,4.85843,121.0,True
+bypass,0,5.11159,125.0,True
+bypass,0,5.36723,130.0,True
+bypass,0,5.62216,134.0,True
+bypass,0,5.87721,138.0,True
+bypass,0,6.13325,142.0,True
+bypass,0,6.39148,147.0,True
+bypass,0,6.64709,151.0,True
+bypass,0,6.90358,155.0,True
+bypass,0,7.15517,159.0,True
+bypass,0,7.41142,163.0,True
+zero,0,0.25919,28.0,True
+zero,0,0.51474,28.0,True
+zero,0,0.77052,28.0,True
+zero,0,1.02604,28.0,True
+zero,0,1.28117,28.0,True
+zero,0,1.53304,28.0,True
+zero,0,1.78938,28.0,True
+zero,0,2.04164,28.0,True
+zero,0,2.29769,28.0,True
+zero,0,2.55326,28.0,True
+zero,0,2.80778,28.0,True
+zero,0,3.06175,28.0,True
+zero,0,3.31961,28.0,True
+zero,0,3.57572,28.0,True
+zero,0,3.83564,28.0,True
+zero,0,4.09218,28.0,True
+zero,0,4.34835,28.0,True
+zero,0,4.60321,28.0,True
+zero,0,4.85757,28.0,True
+zero,0,5.11063,28.0,True
+zero,0,5.36659,28.0,True
+zero,0,5.61883,28.0,True
+zero,0,5.87284,28.0,True
+zero,0,6.12503,28.0,True
+zero,0,6.38026,28.0,True
+zero,0,6.63349,28.0,True
+zero,0,6.88928,28.0,True
+zero,0,7.14302,28.0,True
+zero,0,7.42272,30.0,True
+Calibration,0,0.25587,50.0,True
+Calibration,0,0.52174,57.0,True
+Calibration,0,0.77568,63.0,True
+Calibration,0,1.03718,70.0,True
+Calibration,0,1.30548,76.0,True
+Calibration,0,1.56152,83.0,True
+Calibration,0,1.82652,89.0,True
+Calibration,0,2.07845,95.0,True
+Calibration,0,2.33456,101.0,True
+Calibration,0,2.58867,107.0,True
+Calibration,0,2.8441,113.0,True
+Calibration,0,3.10664,120.0,True
+Calibration,0,3.36224,126.0,True
+Calibration,0,3.6191,132.0,True
+Calibration,0,3.87366,136.0,True
+Calibration,0,4.13207,140.0,True
+Calibration,0,4.38593,144.0,True
+Calibration,0,4.63814,149.0,True
+Calibration,0,4.89461,154.0,True
+Calibration,0,5.15067,158.0,True
+Calibration,0,5.40615,162.0,True
+Calibration,0,5.66213,166.0,True
+Calibration,0,5.9181,170.0,True
+Calibration,0,6.18228,175.0,True
+Calibration,0,6.45229,180.0,True
+Calibration,0,6.70645,185.0,True
+Calibration,0,6.96164,189.0,True
+Calibration,0,7.2129,193.0,True
+Basic,0,0.35035,64.0,True
+Basic,0,0.66608,66.0,True
+Basic,0,0.97971,68.0,True
+Basic,0,1.2942,70.0,True
+Basic,0,1.60873,72.0,True
+Basic,0,1.9246,74.0,True
+Basic,0,2.24037,76.0,True
+Basic,0,2.55679,78.0,True
+Basic,0,2.87389,80.0,True
+Basic,0,3.1898,82.0,True
+Basic,0,3.50495,84.0,True
+Basic,0,3.83055,86.0,True
+Basic,0,4.15899,88.0,True
+Basic,0,4.47923,90.0,True
+Basic,0,4.79651,92.0,True
+Basic,0,5.11206,94.0,True
+Basic,0,5.43072,96.0,True
+Basic,0,5.74439,98.0,True
+Basic,0,6.06101,100.0,True
+Basic,0,6.37509,102.0,True
+Basic,0,6.68908,104.0,True
+Basic,0,7.0037,106.0,True
+Basic,0,7.31731,108.0,True
+Tone Curve,0,0.27809,84.0,True
+Tone Curve,0,0.53328,91.0,True
+Tone Curve,0,0.80987,97.0,True
+Tone Curve,0,1.06405,104.0,True
+Tone Curve,0,1.34299,110.0,True
+Tone Curve,0,1.59688,117.0,True
+Tone Curve,0,1.87643,123.0,True
+Tone Curve,0,2.13276,130.0,True
+Tone Curve,0,2.41558,137.0,True
+Tone Curve,0,2.69127,143.0,True
+Tone Curve,0,2.94749,150.0,True
+Tone Curve,0,3.2234,156.0,True
+Tone Curve,0,3.48058,163.0,True
+Tone Curve,0,3.76316,169.0,True
+Tone Curve,0,4.04053,174.0,True
+Tone Curve,0,4.3003,177.0,True
+Tone Curve,0,4.56089,182.0,True
+Tone Curve,0,4.81681,186.0,True
+Tone Curve,0,5.0726,190.0,True
+Tone Curve,0,5.32744,194.0,True
+Tone Curve,0,5.60106,198.0,True
+Tone Curve,0,5.85521,202.0,True
+Tone Curve,0,6.14405,207.0,True
+Tone Curve,0,6.42356,212.0,True
+Tone Curve,0,6.67853,216.0,True
+Tone Curve,0,6.93776,220.0,True
+Tone Curve,0,7.19144,224.0,True
+Tone Curve,0,7.45154,228.0,True
+HSL Color Mixer,0,0.25623,102.0,True
+HSL Color Mixer,0,0.51832,108.0,True
+HSL Color Mixer,0,0.77423,114.0,True
+HSL Color Mixer,0,1.02832,121.0,True
+HSL Color Mixer,0,1.30053,127.0,True
+HSL Color Mixer,0,1.55561,133.0,True
+HSL Color Mixer,0,1.81047,140.0,True
+HSL Color Mixer,0,2.07374,146.0,True
+HSL Color Mixer,0,2.32932,152.0,True
+HSL Color Mixer,0,2.58456,159.0,True
+HSL Color Mixer,0,2.85532,165.0,True
+HSL Color Mixer,0,3.11065,171.0,True
+HSL Color Mixer,0,3.36732,178.0,True
+HSL Color Mixer,0,3.62725,184.0,True
+HSL Color Mixer,0,3.88306,188.0,True
+HSL Color Mixer,0,4.13678,192.0,True
+HSL Color Mixer,0,4.39033,197.0,True
+HSL Color Mixer,0,4.64635,201.0,True
+HSL Color Mixer,0,4.89948,205.0,True
+HSL Color Mixer,0,5.15529,209.0,True
+HSL Color Mixer,0,5.40779,213.0,True
+HSL Color Mixer,0,5.68951,218.0,True
+HSL Color Mixer,0,5.95455,223.0,True
+HSL Color Mixer,0,6.20773,227.0,True
+HSL Color Mixer,0,6.47367,232.0,True
+HSL Color Mixer,0,6.7295,236.0,True
+HSL Color Mixer,0,6.98547,240.0,True
+HSL Color Mixer,0,7.24074,245.0,True
+Color Grading,0,0.26801,119.0,True
+Color Grading,0,0.5448,126.0,True
+Color Grading,0,0.82804,133.0,True
+Color Grading,0,1.11301,140.0,True
+Color Grading,0,1.3967,147.0,True
+Color Grading,0,1.6827,154.0,True
+Color Grading,0,1.93488,160.0,True
+Color Grading,0,2.21743,167.0,True
+Color Grading,0,2.50237,174.0,True
+Color Grading,0,2.78936,181.0,True
+Color Grading,0,3.07523,188.0,True
+Color Grading,0,3.32869,194.0,True
+Color Grading,0,3.612,201.0,True
+Color Grading,0,3.89595,205.0,True
+Color Grading,0,4.16181,209.0,True
+Color Grading,0,4.42596,213.0,True
+Color Grading,0,4.67864,217.0,True
+Color Grading,0,4.93774,221.0,True
+Color Grading,0,5.22763,226.0,True
+Color Grading,0,5.51695,231.0,True
+Color Grading,0,5.76833,235.0,True
+Color Grading,0,6.02373,239.0,True
+Color Grading,0,6.30194,243.0,True
+Color Grading,0,6.55671,247.0,True
+Color Grading,0,6.82136,251.0,True
+Color Grading,0,7.09186,255.0,True
+Color Grading,0,7.35082,259.0,True
+color,0,0.2544,136.0,True
+color,0,0.52397,142.0,True
+color,0,0.78024,148.0,True
+color,0,1.05316,155.0,True
+color,0,1.30493,161.0,True
+color,0,1.56107,168.0,True
+color,0,1.82744,174.0,True
+color,0,2.07846,180.0,True
+color,0,2.33106,186.0,True
+color,0,2.58674,193.0,True
+color,0,2.86172,199.0,True
+color,0,3.13082,206.0,True
+color,0,3.38574,212.0,True
+color,0,3.63996,219.0,True
+color,0,3.89208,222.0,True
+color,0,4.14459,227.0,True
+color,0,4.40025,231.0,True
+color,0,4.65334,235.0,True
+color,0,4.92304,240.0,True
+color,0,5.1778,245.0,True
+color,0,5.43083,249.0,True
+color,0,5.68717,254.0,True
+color,0,5.94368,259.0,True
+color,0,6.19887,263.0,True
+color,0,6.45363,267.0,True
+color,0,6.70954,271.0,True
+color,0,6.9616,275.0,True
+color,0,7.21712,279.0,True
+noHS,0,0.2753,17.0,True
+noHS,0,0.56863,23.0,True
+noHS,0,0.86172,29.0,True
+noHS,0,1.15353,35.0,True
+noHS,0,1.44847,41.0,True
+noHS,0,1.73575,47.0,True
+noHS,0,2.0254,53.0,True
+noHS,0,2.31356,59.0,True
+noHS,0,2.60337,65.0,True
+noHS,0,2.89176,71.0,True
+noHS,0,3.18105,77.0,True
+noHS,0,3.46841,83.0,True
+noHS,0,3.75567,89.0,True
+noHS,0,4.04902,95.0,True
+noHS,0,4.33998,101.0,True
+noHS,0,4.60081,103.0,True
+noHS,0,4.8563,106.0,True
+noHS,0,5.1125,110.0,True
+noHS,0,5.37754,113.0,True
+noHS,0,5.67943,118.0,True
+noHS,0,5.98051,121.0,True
+noHS,0,6.23359,124.0,True
+noHS,0,6.506,127.0,True
+noHS,0,6.79881,131.0,True
+noHS,0,7.10857,135.0,True
+noHS,0,7.36108,138.0,True
+all,0,0.47135,30.0,True
+all,0,0.94448,32.0,True
+all,0,1.4228,34.0,True
+all,0,1.90176,36.0,True
+all,0,2.38127,38.0,True
+all,0,2.85831,40.0,True
+all,0,3.33559,42.0,True
+all,0,3.81354,44.0,True
+all,0,4.29157,46.0,True
+all,0,4.76997,48.0,True
+all,0,5.26236,50.0,True
+all,0,5.75002,52.0,True
+all,0,6.00605,53.0,True
+all,0,6.25832,54.0,True
+all,0,6.75292,56.0,True
+all,0,7.00615,57.0,True
+all,0,7.48489,59.0,True
+Calibration,1,0.25538,51.0,True
+Calibration,1,0.50949,58.0,True
+Calibration,1,0.77197,64.0,True
+Calibration,1,1.02522,70.0,True
+Calibration,1,1.27851,76.0,True
+Calibration,1,1.53093,83.0,True
+Calibration,1,1.79048,89.0,True
+Calibration,1,2.04603,95.0,True
+Calibration,1,2.3015,102.0,True
+Calibration,1,2.55711,107.0,True
+Calibration,1,2.81281,114.0,True
+Calibration,1,3.06693,120.0,True
+Calibration,1,3.32334,126.0,True
+Calibration,1,3.57696,132.0,True
+Calibration,1,3.82895,136.0,True
+Calibration,1,4.08446,140.0,True
+Calibration,1,4.34066,145.0,True
+Calibration,1,4.59321,150.0,True
+Calibration,1,4.84811,155.0,True
+Calibration,1,5.10296,160.0,True
+Calibration,1,5.36013,164.0,True
+Calibration,1,5.62094,166.0,True
+Calibration,1,5.87605,170.0,True
+Calibration,1,6.13115,174.0,True
+Calibration,1,6.3962,178.0,True
+Calibration,1,6.65227,183.0,True
+Calibration,1,6.90773,188.0,True
+Calibration,1,7.16196,192.0,True
+Calibration,1,7.41291,196.0,True
+Basic,1,0.29996,65.0,True
+Basic,1,0.56562,67.0,True
+Basic,1,0.83083,69.0,True
+Basic,1,1.09677,71.0,True
+Basic,1,1.36252,73.0,True
+Basic,1,1.62603,75.0,True
+Basic,1,1.88928,77.0,True
+Basic,1,2.15163,79.0,True
+Basic,1,2.41805,81.0,True
+Basic,1,2.68849,83.0,True
+Basic,1,2.96024,85.0,True
+Basic,1,3.22904,87.0,True
+Basic,1,3.50082,89.0,True
+Basic,1,3.77134,91.0,True
+Basic,1,4.0407,93.0,True
+Basic,1,4.30742,95.0,True
+Basic,1,4.57294,97.0,True
+Basic,1,4.8383,99.0,True
+Basic,1,5.10286,101.0,True
+Basic,1,5.36564,103.0,True
+Basic,1,5.62841,105.0,True
+Basic,1,5.89202,107.0,True
+Basic,1,6.15532,109.0,True
+Basic,1,6.41831,111.0,True
+Basic,1,6.68031,113.0,True
+Basic,1,6.94409,115.0,True
+Basic,1,7.20596,117.0,True
+Tone Curve,1,0.25872,86.0,True
+Tone Curve,1,0.51448,92.0,True
+Tone Curve,1,0.78702,98.0,True
+Tone Curve,1,1.04253,105.0,True
+Tone Curve,1,1.31559,111.0,True
+Tone Curve,1,1.57213,118.0,True
+Tone Curve,1,1.8456,124.0,True
+Tone Curve,1,2.098,131.0,True
+Tone Curve,1,2.3784,137.0,True
+Tone Curve,1,2.62948,144.0,True
+Tone Curve,1,2.88106,150.0,True
+Tone Curve,1,3.15434,156.0,True
+Tone Curve,1,3.40879,163.0,True
+Tone Curve,1,3.68593,169.0,True
+Tone Curve,1,3.96097,173.0,True
+Tone Curve,1,4.23335,177.0,True
+Tone Curve,1,4.4954,182.0,True
+Tone Curve,1,4.7541,187.0,True
+Tone Curve,1,5.0067,191.0,True
+Tone Curve,1,5.25928,194.0,True
+Tone Curve,1,5.51503,199.0,True
+Tone Curve,1,5.77041,203.0,True
+Tone Curve,1,6.04631,208.0,True
+Tone Curve,1,6.31798,213.0,True
+Tone Curve,1,6.58336,218.0,True
+Tone Curve,1,6.85527,222.0,True
+Tone Curve,1,7.13742,227.0,True
+Tone Curve,1,7.38995,231.0,True
+HSL Color Mixer,1,0.25176,103.0,True
+HSL Color Mixer,1,0.5029,109.0,True
+HSL Color Mixer,1,0.76526,115.0,True
+HSL Color Mixer,1,1.02479,121.0,True
+HSL Color Mixer,1,1.28199,128.0,True
+HSL Color Mixer,1,1.55515,134.0,True
+HSL Color Mixer,1,1.80713,141.0,True
+HSL Color Mixer,1,2.07866,147.0,True
+HSL Color Mixer,1,2.3315,153.0,True
+HSL Color Mixer,1,2.67562,162.0,True
+HSL Color Mixer,1,2.94762,169.0,True
+HSL Color Mixer,1,3.21408,175.0,True
+HSL Color Mixer,1,3.46798,181.0,True
+HSL Color Mixer,1,4.04985,190.0,True
+HSL Color Mixer,1,4.33382,193.0,True
+HSL Color Mixer,1,4.59478,197.0,True
+HSL Color Mixer,1,4.8496,202.0,True
+HSL Color Mixer,1,5.10499,206.0,True
+HSL Color Mixer,1,5.35819,210.0,True
+HSL Color Mixer,1,5.61354,214.0,True
+HSL Color Mixer,1,5.88455,220.0,True
+HSL Color Mixer,1,6.14558,224.0,True
+HSL Color Mixer,1,6.39967,229.0,True
+HSL Color Mixer,1,6.65222,234.0,True
+HSL Color Mixer,1,6.90468,238.0,True
+HSL Color Mixer,1,7.15713,242.0,True
+HSL Color Mixer,1,7.41126,246.0,True
+Color Grading,1,0.25311,118.0,True
+Color Grading,1,0.50816,125.0,True
+Color Grading,1,0.76353,131.0,True
+Color Grading,1,1.01788,137.0,True
+Color Grading,1,1.27249,143.0,True
+Color Grading,1,1.52445,150.0,True
+Color Grading,1,1.77568,156.0,True
+Color Grading,1,2.02879,162.0,True
+Color Grading,1,2.28364,168.0,True
+Color Grading,1,2.53909,175.0,True
+Color Grading,1,2.79215,181.0,True
+Color Grading,1,3.04469,187.0,True
+Color Grading,1,3.29909,193.0,True
+Color Grading,1,3.55094,199.0,True
+Color Grading,1,3.8047,204.0,True
+Color Grading,1,4.05717,206.0,True
+Color Grading,1,4.31109,207.0,True
+Color Grading,1,4.56286,211.0,True
+Color Grading,1,4.82117,215.0,True
+Color Grading,1,5.07661,219.0,True
+Color Grading,1,5.33377,223.0,True
+Color Grading,1,5.58907,225.0,True
+Color Grading,1,5.84397,229.0,True
+Color Grading,1,6.09518,232.0,True
+Color Grading,1,6.34913,236.0,True
+Color Grading,1,6.604,239.0,True
+Color Grading,1,6.86243,243.0,True
+Color Grading,1,7.11925,247.0,True
+Color Grading,1,7.37351,251.0,True
+color,1,0.25587,137.0,True
+color,1,0.51149,143.0,True
+color,1,0.76702,149.0,True
+color,1,1.02251,155.0,True
+color,1,1.2765,162.0,True
+color,1,1.53112,168.0,True
+color,1,1.78703,174.0,True
+color,1,2.04242,180.0,True
+color,1,2.29358,187.0,True
+color,1,2.54871,193.0,True
+color,1,2.80206,199.0,True
+color,1,3.05773,205.0,True
+color,1,3.32138,212.0,True
+color,1,3.5745,218.0,True
+color,1,3.83065,220.0,True
+color,1,4.11939,223.0,True
+color,1,4.39411,226.0,True
+color,1,4.65008,231.0,True
+color,1,5.14116,237.0,True
+color,1,5.4708,242.0,True
+color,1,5.72933,244.0,True
+color,1,6.03259,249.0,True
+color,1,6.29405,253.0,True
+color,1,6.55289,257.0,True
+color,1,6.80968,262.0,True
+color,1,7.06555,266.0,True
+color,1,7.31804,270.0,True
+noHS,1,0.25308,17.0,True
+noHS,1,0.50882,21.0,True
+noHS,1,0.76063,26.0,True
+noHS,1,1.01596,30.0,True
+noHS,1,1.27182,34.0,True
+noHS,1,1.52704,39.0,True
+noHS,1,1.78289,43.0,True
+noHS,1,2.03553,47.0,True
+noHS,1,2.2891,51.0,True
+noHS,1,2.5406,56.0,True
+noHS,1,2.79471,60.0,True
+noHS,1,3.04751,64.0,True
+noHS,1,3.30286,68.0,True
+noHS,1,3.56482,73.0,True
+noHS,1,3.81691,77.0,True
+noHS,1,4.0719,81.0,True
+noHS,1,4.3263,85.0,True
+noHS,1,4.57814,89.0,True
+noHS,1,4.83015,93.0,True
+noHS,1,5.08365,97.0,True
+noHS,1,5.33587,101.0,True
+noHS,1,5.58896,102.0,True
+noHS,1,5.84159,106.0,True
+noHS,1,6.09725,107.0,True
+noHS,1,6.35343,110.0,True
+noHS,1,6.60818,114.0,True
+noHS,1,6.86263,116.0,True
+noHS,1,7.11827,118.0,True
+noHS,1,7.37373,122.0,True
+all,1,0.25715,29.0,True
+all,1,0.51058,31.0,True
+all,1,0.76612,32.0,True
+all,1,1.02128,33.0,True
+all,1,1.27565,34.0,True
+all,1,1.53072,35.0,True
+all,1,1.78295,37.0,True
+all,1,2.03708,38.0,True
+all,1,2.28916,39.0,True
+all,1,2.54528,40.0,True
+all,1,2.80192,41.0,True
+all,1,3.05756,42.0,True
+all,1,3.31221,43.0,True
+all,1,3.56818,45.0,True
+all,1,3.82055,46.0,True
+all,1,4.07541,47.0,True
+all,1,4.32974,48.0,True
+all,1,4.58279,49.0,True
+all,1,4.83639,50.0,True
+all,1,5.09041,51.0,True
+all,1,5.34387,52.0,True
+all,1,5.59608,54.0,True
+all,1,5.8481,55.0,True
+all,1,6.09937,56.0,True
+all,1,6.35356,57.0,True
+all,1,6.60894,58.0,True
+all,1,6.86531,59.0,True
+all,1,7.12135,60.0,True
+all,1,7.37752,62.0,True
+picker,0,0.25684,53.0,True
+picker,0,0.51069,59.0,True
+picker,0,0.76499,65.0,True
+picker,0,1.02069,71.0,True
+picker,0,1.27608,77.0,True
+picker,0,1.52771,84.0,True
+picker,0,1.78477,90.0,True
+picker,0,2.0368,96.0,True
+picker,0,2.29252,102.0,True
+picker,0,2.54365,109.0,True
+picker,0,2.79976,115.0,True
+picker,0,3.05188,121.0,True
+picker,0,3.3068,127.0,True
+picker,0,3.56142,133.0,True
+picker,0,3.818,137.0,True
+picker,0,4.07359,141.0,True
+picker,0,4.32726,145.0,True
+picker,0,4.58232,150.0,True
+picker,0,4.836,155.0,True
+picker,0,5.09205,160.0,True
+picker,0,5.34473,164.0,True
+picker,0,5.59778,169.0,True
+picker,0,5.85356,173.0,True
+picker,0,6.1093,177.0,True
+picker,0,6.36124,182.0,True
+picker,0,6.61725,186.0,True
+picker,0,6.87347,190.0,True
+picker,0,7.12898,195.0,True
+picker,0,7.38505,200.0,True
+reset,0,0.25636,67.0,True
+reset,0,0.50942,73.0,True
+reset,0,0.76557,80.0,True
+reset,0,1.01697,86.0,True
+reset,0,1.27349,92.0,True
+reset,0,1.53042,98.0,True
+reset,0,1.78577,105.0,True
+reset,0,2.03891,111.0,True
+reset,0,2.29484,117.0,True
+reset,0,2.55083,123.0,True
+reset,0,2.80332,130.0,True
+reset,0,3.05904,136.0,True
+reset,0,3.31362,139.0,True
+reset,0,3.56692,143.0,True
+reset,0,3.82725,149.0,True
+reset,0,4.08321,153.0,True
+reset,0,4.33923,157.0,True
+reset,0,4.59187,161.0,True
+reset,0,4.84516,166.0,True
+reset,0,5.09769,171.0,True
+reset,0,5.34957,175.0,True
+reset,0,5.60114,179.0,True
+reset,0,5.8574,183.0,True
+reset,0,6.11332,187.0,True
+reset,0,6.36874,192.0,True
+reset,0,6.62427,197.0,True
+reset,0,6.88019,201.0,True
+reset,0,7.13284,205.0,True
+reset,0,7.38728,209.0,True

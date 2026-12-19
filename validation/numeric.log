@@ -1,0 +1,16 @@
+cal 32 mean p99 max 3.69655e-08 1.78814e-07 4.76837e-07 31
+sceneSV 25 mean p99 max 4.43722e-08 2.38419e-07 1.19209e-06 21
+SV-fast 25 mean p99 max 1.44397e-09 5.96046e-08 2.98023e-07 1
+curve 58 mean p99 max 2.16034e-07 7.15256e-07 2.44379e-06 39
+preset 2 mean p99 max 1.10258e-07 4.17233e-07 7.15256e-07 0
+parametric 32 mean p99 max 2.29987e-07 7.7486e-07 2.44379e-06 15
+curve-fast 58 mean p99 max 0 0 0 0
+HSL 24 mean p99 max 1.72345e-07 8.41916e-07 5.06639e-06 16
+grade 24 mean p99 max 0.000324396 0.00958522 0.0281073 21
+renderedSV 25 mean p99 max 1.71244e-07 8.04663e-07 1.99676e-06 13
+Basic2-v2 10 mean p99 max 3.36665e-11 0 1.91852e-06 6
+bounds Calibration -1.1954653 1.5653522
+bounds Basic -0.906968 1.441917
+bounds Tone Curve -333.06082 1.3129271
+bounds HSL Color Mixer -145.41118 1.308784
+bounds Color Grading -8856.2 1.210534

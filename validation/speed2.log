@@ -1,0 +1,26 @@
+Tone Curve {'tcShadows': 36, 'tcDarks': -16, 'tcLights': 20, 'tcHighlights': -32, 'tcPreset': 1}
+ms [24.652 17.695 18.614] repeat max 0.0
+full ms [54.205 43.875 44.414] mean/max 0.0 0.0
+Tone Curve {'tcShadows': 100, 'tcDarks': -100, 'tcLights': 100, 'tcHighlights': -100, 'tcSplit0': 10, 'tcSplit1': 26}
+ms [82.626 69.364 69.769] repeat max 0.0
+full ms [66.247 54.46  55.782] mean/max 0.0 0.0
+Basic {'btMode': 0, 'btVibrance': 50, 'btSaturation': 25}
+ms [12.799  7.047  7.464] repeat max 0.0
+full ms [17.838 10.097 10.212] mean/max 2.375732e-08 0.00022266165
+Basic {'btMode': 0, 'btWhites': 50}
+ms [37.941 32.297 31.729] repeat max 0.0
+Basic {'btMode': 0, 'btEv': 0.55, 'btContrast': 22, 'btHighlights': -65, 'btShadows': 55, 'btWhites': 37, 'btBlacks': 12, 'btVibrance': 45, 'btSaturation': 12}
+ms [241.054 236.684 236.404] repeat max 0.0
+Basic {'btMode': 1, 'btVibrance': 50, 'btSaturation': 25}
+ms [13.113  5.748  5.751] repeat max 0.0
+full ms [14.146  7.552  7.565] mean/max 4.013398e-09 1.9721687e-05
+Basic {'btMode': 1, 'btWhites': 50}
+ms [65.978 59.023 59.122] repeat max 0.0
+Basic {'btMode': 1, 'btEv': 0.55, 'btContrast': 22, 'btHighlights': -65, 'btShadows': 55, 'btWhites': 37, 'btBlacks': 12, 'btVibrance': 45, 'btSaturation': 12}
+ms [288.878 283.43  281.89 ] repeat max 0.0
+Calibration {'cc0': 53, 'ccTint': -30, 'cc5': -30}
+ms [3.711 2.671 2.945] repeat max 0.0
+HSL Color Mixer {'mxPick.r': 0.9, 'mxPick.g': 0.44, 'mxPick.b': 0.1, 'mxTS': -85}
+ms [11.926  6.608  6.617] repeat max 0.0
+Color Grading {'hiH': 50, 'hiS': 35, 'shH': 210, 'shS': 32}
+ms [14.973 11.67  11.672] repeat max 0.0

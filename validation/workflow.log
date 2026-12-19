@@ -1,0 +1,7 @@
+Calibration 0.092809 0.7929873 repeat 0.0
+Basic 0.09168528 0.7576576 repeat 0.0
+display min/max -0.21838604 0.9522341 repeat 0.0
+gray mean by frame [0.49440655 0.4990251  0.50334734 0.50700337 0.4988835  0.50114876
+ 0.50762457 0.49440655]
+max adjacent static gray change 0.015576005
+gray picker max 0.0 warm target skin/blue MAE 0.0454294837281087 1.068178340483487e-06

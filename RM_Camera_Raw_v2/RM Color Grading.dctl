@@ -1,0 +1,186 @@
+// Port of RAWmakase color_grade_curves.rs (SDR), aad871d0.
+// Copyright (c) 2026 RAWmakase contributors. MIT, see LICENSE.txt.
+DEFINE_UI_PARAMS(rmSpace, Input and Output, DCTLUI_COMBO_BOX, 0, { RM709, RMARRI, RMDWG, RMPRO }, { Rec709 Gamma 2.4, AWG3 LogC3 EI800, DWG Intermediate, Linear ProPhoto D50 })
+DEFINE_UI_PARAMS(shH, Shadows Hue, DCTLUI_SLIDER_INT, 0, 0, 359, 1)
+DEFINE_UI_PARAMS(shS, Shadows Saturation, DCTLUI_SLIDER_INT, 0, 0, 100, 1)
+DEFINE_UI_PARAMS(shL, Shadows Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(miH, Midtones Hue, DCTLUI_SLIDER_INT, 0, 0, 359, 1)
+DEFINE_UI_PARAMS(miS, Midtones Saturation, DCTLUI_SLIDER_INT, 0, 0, 100, 1)
+DEFINE_UI_PARAMS(miL, Midtones Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(hiH, Highlights Hue, DCTLUI_SLIDER_INT, 0, 0, 359, 1)
+DEFINE_UI_PARAMS(hiS, Highlights Saturation, DCTLUI_SLIDER_INT, 0, 0, 100, 1)
+DEFINE_UI_PARAMS(hiL, Highlights Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(glH, Global Hue, DCTLUI_SLIDER_INT, 0, 0, 359, 1)
+DEFINE_UI_PARAMS(glS, Global Saturation, DCTLUI_SLIDER_INT, 0, 0, 100, 1)
+DEFINE_UI_PARAMS(glL, Global Luminance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+DEFINE_UI_PARAMS(rmBlend, Blending, DCTLUI_SLIDER_INT, 50, 0, 100, 1)
+DEFINE_UI_PARAMS(rmBalance, Balance, DCTLUI_SLIDER_INT, 0, -100, 100, 1)
+
+#include "RMColor.h"
+#include "RMGradeData.h"
+
+__CONSTANT__ float rmAxis[] = {-1.0f,-0.88f,-0.75f,-0.62f,-0.5f,-0.38f,-0.25f,-0.12f,0.0f,0.12f,0.25f,0.38f,0.5f,0.62f,0.75f,0.88f,1.0f};
+typedef struct {
+    int base, moved;
+    float u,v;
+} RMGrid;
+
+__DEVICE__ RMGrid rmGridAt(int blend, int bal) {
+    RMGrid g;
+    float x = (blend/100.0f)*4.0f;
+    int i = blend == 100 ? 3 : (int)x;
+    float y = bal/100.0f;
+    int j = 0;
+    while (j < 15 && y > rmAxis[j+1]) j++;
+    g.base = (i*17+j)*128;
+    g.u = x-i;
+    g.v = (y-rmAxis[j])/(rmAxis[j+1]-rmAxis[j]);
+    g.moved = (blend != 50 || bal != 0);
+    return g;
+}
+__DEVICE__ float rmProfile(RMGrid g, int r, int k, int t) {
+    if (r == 3) return rmGrade[32640+k*3+t];
+    int i = r*10880+g.base+k*2+t;
+    float u = g.u, v = g.v;
+    return rmGrade[i]*(1.0f-u)*(1.0f-v) + rmGrade[i+2176]*u*(1.0f-v)
+         + rmGrade[i+128]*(1.0f-u)*v + rmGrade[i+2304]*u*v;
+}
+__DEVICE__ float rmHC(int r, int h, float w, int s, int c, int t) {
+    if (s == 0) return 0.0f;
+    int i = 32832+r*432+(s-1)*9+c*3+t;
+    return rmGrade[i+h*36]*(1.0f-w)+rmGrade[i+((h+1)%12)*36]*w;
+}
+__DEVICE__ float rmCoef(int r, float3 setting, int c, int t) {
+    float hf = (setting.x/360.0f)*12.0f;
+    int h = (int)hf;
+    float sf = (setting.y/100.0f)*4.0f;
+    int s = sf >= 4.0f ? 3 : (int)sf;
+    float u = sf-s;
+    return rmHC(r,h,hf-h,s,c,t)*(1.0f-u)+rmHC(r,h,hf-h,s+1,c,t)*u;
+}
+__DEVICE__ float rmTint(RMGrid g, int r, int k, float3 coef) {
+    float f = rmProfile(g,r,k,0)*coef.x + rmProfile(g,r,k,1)*coef.y;
+    if (r == 3) f += rmProfile(g,r,k,2)*coef.z;
+    return 1.0f+f;
+}
+__DEVICE__ float rmLogKnot(int r, int row, int k) {
+    if (row == 4) return 0.0f;
+    return _log2f(rmGrade[34560+(r*8+(row<4 ? row : row-1))*64+k]);
+}
+__DEVICE__ float rmLogGain(int r, float a, int k) {
+    int j = 0;
+    while (j < 7 && a > (j-3)*0.25f) j++;
+    float u = (a-(j-4)*0.25f)*4.0f;
+    return rmLogKnot(r,j,k)*(1.0f-u)+rmLogKnot(r,j+1,k)*u;
+}
+// Search all 64 samples of the interpolated profile. Ties go to the first index.
+__DEVICE__ float2 rmPeak(RMGrid g, int r) {
+#ifdef DEVICE_IS_METAL
+    if(simd_sum(1u)==32u){
+        int lane=(int)simd_prefix_exclusive_sum(1u);
+        float a=rmProfile(g,r,lane,0),b=rmProfile(g,r,lane+32,0);
+        int i=(_fabs(b)>_fabs(a))?lane+32:lane;
+        float v=(i==lane)?a:b;
+        float m=simd_max(_fabs(v));
+        int best=simd_min(_fabs(v)==m?i:64);
+        return make_float2(rmProfile(g,r,best<64?best:0,0),(float)best);
+    }
+#endif
+    float2 peak=make_float2(0.0f,0.0f);
+    for(int i=0;i<64;i++){
+        float v=rmProfile(g,r,i,0);
+        if(_fabs(v)>_fabs(peak.x))peak=make_float2(v,(float)i);
+    }
+    return peak;
+}
+__DEVICE__ float rmMatch(int r, int k, RMGrid g, float2 pk) {
+    float w = pk.x==0.0f ? 0.0f : rmProfile(g,r,k,0)/pk.x;
+    int side = k<=pk.y ? 0 : 1;
+    int lo = side==0 ? 0 : rmPeaks[r];
+    int hi = side==0 ? rmPeaks[r] : 63;
+    float best = 1.0e10f;
+    int idx = lo;
+    for (int i=lo; i<=hi; i++) {
+        float d = _fabs(rmRef[r*64+i]-w);
+        if (d<best) { best=d; idx=i; }
+    }
+    for (int j=idx-1; j<=idx; j++) {
+        if (j>=lo && j<hi) {
+            float a=rmRef[r*64+j], b=rmRef[r*64+j+1];
+            if ((a-w)*(b-w)<=0.0f && a!=b) return j+(w-a)/(b-a);
+        }
+    }
+    return (float)idx;
+}
+__DEVICE__ float rmLum(int r, int k, float a, RMGrid g, float2 pk) {
+    if (r==3 || !g.moved || (k==0 && a>0.0f)) return _exp2f(rmLogGain(r,a,k));
+    float pos = _clampf(rmMatch(r,k,g,pk),0.0f,63.0f);
+    int i = pos>=63.0f ? 62 : (int)pos;
+    float u=pos-i, x=rmLogGain(r,a,i), y=rmLogGain(r,a,i+1);
+    if (a<0.0f) return _exp2f(x*(1.0f-u)+y*u);
+    float dx=(i/63.0f)*(_exp2f(x/2.2f)-1.0f);
+    float dy=((i+1)/63.0f)*(_exp2f(y/2.2f)-1.0f);
+    float e=k/63.0f;
+    return _powf((e+(dx*(1.0f-u)+dy*u))/e,2.2f);
+}
+__DEVICE__ float rmPos(float x) {
+    return _powf(_clampf(x,0.0f,1.0f),1.0f/2.2f)*63.0f;
+}
+__DEVICE__ int rmLeft(float x) { return x>=63.0f ? 62 : (int)x; }
+
+__DEVICE__ float3 transform(int p_Width, int p_Height, int p_X, int p_Y, float p_R, float p_G, float p_B)
+{
+    float3 src=make_float3(p_R,p_G,p_B);
+    if (!(shS || shL || miS || miL || hiS || hiL || glS || glL)) return src;
+    float3 p=rmInput(src,rmSpace);
+    float3 settings[4];
+    settings[0]=make_float3(shH,shS,shL);
+    settings[1]=make_float3(miH,miS,miL);
+    settings[2]=make_float3(hiH,hiS,hiL);
+    settings[3]=make_float3(glH,glS,glL);
+    RMGrid g=rmGridAt(rmBlend,rmBalance);
+    float2 pk[3];
+    for (int r=0; r<3; r++) {
+        pk[r]=make_float2(0.0f,0.0f);
+        if (g.moved && settings[r].z!=0.0f) {
+            pk[r]=rmPeak(g,r);
+        }
+    }
+    // Evaluate just the two surrounding 64-point gain knots per channel.
+    float3 result;
+    for (int c=0; c<3; c++) {
+        float v=c==0 ? p.x : (c==1 ? p.y : p.z);
+        float pos=rmPos(v);
+        int left=rmLeft(pos);
+        float gain[2];
+        for (int n=0; n<2; n++) {
+            int k=left+n;
+            float lum=1.0f;
+            for (int r=0; r<4; r++) {
+                float a=settings[r].z/100.0f;
+                int ix=r<3 ? r : 0;
+                if (a!=0.0f) lum*=rmLum(r,k,a,g,pk[ix]);
+            }
+            float after=rmPos(_powf(k/63.0f,2.2f)*lum);
+            int i=rmLeft(after);
+            float u=after-i, tint0=1.0f, tint1=1.0f;
+            for (int r=0; r<4; r++) {
+                float3 s=settings[r];
+                if (s.y!=0.0f) {
+                    float3 coef=make_float3(rmCoef(r,s,c,0),rmCoef(r,s,c,1),r==3 ? rmCoef(r,s,c,2) : 0.0f);
+                    tint0*=rmTint(g,r,i,coef);
+                    tint1*=rmTint(g,r,i+1,coef);
+                }
+            }
+            gain[n]=lum*_fmaxf(0.0f,tint0*(1.0f-u)+tint1*u);
+        }
+        float f=pos-left;
+        float y=v*(gain[0]*(1.0f-f)+gain[1]*f);
+        if (c==0) result.x=y;
+        else if (c==1) result.y=y;
+        else result.z=y;
+    }
+    float3 rgbOut=rmOutput(result,rmSpace);
+    if(rmSpace==1)rgbOut=make_float3(_fmaxf(rgbOut.x,_fminf(src.x,0.0f)),_fmaxf(rgbOut.y,_fminf(src.y,0.0f)),_fmaxf(rgbOut.z,_fminf(src.z,0.0f)));
+    return rgbOut;
+}

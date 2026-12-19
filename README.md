@@ -1,4 +1,12 @@
-# DaVinci Resolve · Camera Raw DCTL
+# DaVinci Resolve · Camera Raw DCTL 2.0.0
+
+适用于 **DaVinci Resolve Studio 21**。五个独立 DCTL，包含基本、曲线、HSL 混色器、颜色分级和校准。
+
+**[下载 macOS 安装包](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v2.0.0/Camera-Raw-DCTL-2.0.0-macOS.pkg)** · **[下载手动安装 ZIP](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v2.0.0/Camera-Raw-DCTL-2.0.0.zip)** · [查看全部文件和校验值](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/tag/v2.0.0)
+
+[下载画面对比页](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v2.0.0/Resolve-Compare.html) · [下载 Resolve 导出静帧](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v2.0.0/Resolve-verified-frames.zip) · [查看实测报告](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/blob/v2.0.0/REPORT.md)
+
+对比页下载后用浏览器打开，选择调整项目，拖动分界线即可查看原图和效果。安装只需选择上方的 PKG 或手动安装 ZIP。升级时请保留旧工程用到的旧版节点文件。
 
 ## 创作初心
 
@@ -8,111 +16,54 @@
 
 换到 Photoshop 的 Camera Raw 里，我就很喜欢那几根滑块的手感。提一点阴影，压一点高光，再到混色器里把肤色里的橙色收一点。每拉一下，画面的变化都和我心里想的很接近。
 
-后来我就想，既然修照片时用得这么顺手，为什么不把这套操作搬到达芬奇里？于是有了这三个 DCTL。我想把自己在 Photoshop 和 Lightroom 里用惯的曝光、混色和色彩分级方式，也带到视频调色里。
+后来我就想，既然修照片时用得这么顺手，为什么不把这套操作搬到达芬奇里？于是有了这五个 DCTL。我想把自己在 Photoshop 和 Lightroom 里用惯的曝光、混色和色彩分级方式，也带到视频调色里。
 
-## 下载与安装包
+## 装好后先试一下
 
-适用于 **DaVinci Resolve Studio 21**。三个 DCTL 可以单独使用，也可以串联在不同节点上。无需安装 Python、Rust 或其他插件。
+适用于 macOS、Apple Silicon、Metal 和 DaVinci Resolve Studio 21。五个效果可以单独用。想先试手感，给一段逆光人像加一个串行节点，把效果库里的 **DCTL** 拖上去，选择 **RM_Camera_Raw_v2 → RM Camera Raw Basic**。先选对输入格式，再试阴影 +25、高光 −30、自然饱和度 +15。按 ⌘D 比较节点开关的区别。
 
-**[下载 macOS 安装包](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v1.0.1/Camera-Raw-DCTL-1.0.1-macOS.pkg)** · **[下载手动安装 ZIP](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/download/v1.0.1/Camera-Raw-DCTL-1.0.1.zip)** · [版本说明与 SHA-256 校验值](https://github.com/chancyyyn/Davinci-Camera-Raw-Dctl-/releases/tag/v1.0.1)
-
-已在 macOS、Apple Silicon M1 Pro、Metal 和 Resolve Studio 21.1.1 上测试。其他平台及 Resolve 免费版尚未验证。
-
-| 在 Resolve 中选择 | 能做什么 | 所在目录 |
+| 选择的 DCTL | 可以调什么 | 怎么用 |
 |---|---|---|
-| **RM Camera Raw Basic Tone 2** | 曝光、对比度、高光、阴影、白色、黑色 | [RM_Basic_Tone_2](RM_Basic_Tone_2/) |
-| **RM HSL Color Mixer** | 分别调整红、橙、黄、绿、青、蓝、紫、洋红的色相、饱和度和明亮度 | [RAWmakase](RAWmakase/) |
-| **RM Color Grading** | 为阴影、中间调、高光和全局染色，调整区域混合与平衡 | [RAWmakase](RAWmakase/) |
+| RM Camera Raw Calibration | 校准 | 阴影色调和红绿蓝三原色各自的色相、饱和度。改变一种原色会同时影响多种颜色。 |
+| RM Camera Raw Basic | 基本 | 曝光 ±5 EV，其余七项 ±100。依次为对比度、高光、阴影、白色、黑色、自然饱和度和饱和度。 |
+| RM Camera Raw Tone Curve | 曲线 | 高光、亮调、暗调、阴影，三个分界点，主曲线、分通道和细化饱和度。 |
+| RM HSL Color Mixer | 混色器 | 红、橙、黄、绿、青、蓝、紫、洋红各有色相、饱和度、明亮度。另有取色和定向调整。 |
+| RM Color Grading | 颜色分级 | 阴影、中间调、高光、全局各有色相、饱和度、明亮度，另有混合与平衡。先给饱和度一个值，才看得见色相变化。 |
 
-## 安装
+旧版混色器与颜色分级的文件名和新版相同。请按文件夹区分，带 **Target Color** 的是新版混色器。原工程可以继续使用旧版。新节点保持默认值时画面不变。分界点、混合和细化饱和度等辅助值有各自的默认值，无需把所有数字改成 0。
 
-两种方式任选一种。ZIP 根目录附有 `README.md`，macOS 安装器的“自述”页面也可以阅读这份说明。更新前请先备份 LUT 目录里的同名文件夹，尤其是自己修改过的文件。安装包会更新同路径的文件。
+## S-Log3 工作流
 
-### macOS 安装包
+建议从下面的节点顺序开始。CST 是达芬奇的色彩空间转换效果。相机的输入色域按拍摄时的设置选择，例如 S-Gamut3.Cine。**Input and Output** 表示这个节点收到和送出的格式，选择它不会替你做前后两个 CST。
 
-1. 保存项目并退出 Resolve。双击下载的 `.pkg`，按系统提示完成安装。写入系统 LUT 文件夹需要管理员授权。
-2. 重新打开 Resolve，到调色页加载工具。若列表未刷新，按下方手动安装的第 3 步操作。
+1. CST 把 S-Log3 转成 ARRI Wide Gamut 3 / LogC3 EI800。这里保留高光余量，避免提前压到显示范围。
+2. 校准 → 基本。都选 **AWG3 LogC3 EI800**，基本面板的名称多了 **Relative**，它会撤掉默认影调响应，给后面的显示转换留出空间。
+3. 用输出 CST 或输入匹配的显示 LUT 转为 Rec.709 Gamma 2.4。已经完成显示转换的胶片 LUT 后面，避免再做一次同样的转换。色彩管理工程要核对实际节点空间。
+4. 曲线 → 混色器 → 颜色分级。都选 **Rec709 Gamma 2.4**。这样取色比较直观，曲线也更接近色卡验证时的条件。
 
-本版本的安装包未经 Apple 签名和公证。若 macOS 阻止打开，请使用 ZIP 手动安装。
+已经是 Rec.709 Gamma 2.4 的视频，可以按上表顺序串联，全部选 Rec709。Basic 会估算默认渲染前的亮度关系，无法找回已经剪白或压死的细节。五个节点也都能用在 LogC3 转 709 之前，后面的 LUT 会影响看到的颜色。不要直接把 S-Log3 当成 LogC3。
 
-### 手动安装 ZIP
+除 Basic 外还有 DWG Intermediate、Linear ProPhoto D50 选项。Basic 的第三项 **Linear ProPhoto S3 Reference** 专供算法对照，使用绝对影调映射。它和其他节点的第三项含义不同。
 
-1. 解压 ZIP。在 Resolve 的 **项目设置 → 色彩管理 → 查找表** 中点击 **打开 LUT 文件夹**。
-2. 把解压出的 **RAWmakase** 和 **RM_Basic_Tone_2** 两个文件夹整个复制进去。保留各自的 `.h` 数据文件与许可声明。只使用基础影调时，复制第二个文件夹即可。
-3. 回到项目设置，点击 **更新列表**。若仍未出现，保存项目并重启 Resolve。
+## 两个容易疑惑的地方
 
-安装后的 macOS 默认目录结构如下。
+**曲线**　上面的四个区间调整整条曲线，三个 Split 默认是 25、50、75，建议从左到右递增。Point Curve 可选线性、中等对比度、强对比度。RGB Black、Low、Mid、High、White 是输入 0、64、128、192、255 处的纵向偏移，32 处由预设控制。Red、Green、Blue Mid 各调一个通道的中点。Refine Saturation 只调整主曲线带来的饱和度变化。当前提供固定控制点，无法像 LR 那样在图上随意加点和拖动。
 
-```text
-/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/
-├── RAWmakase/
-│   ├── RM HSL Color Mixer.dctl
-│   ├── RM Color Grading.dctl
-│   ├── RMColor.h
-│   ├── RMMixerData.h
-│   ├── RMGradeData.h
-│   └── LICENSE.txt
-└── RM_Basic_Tone_2/
-    ├── RM Camera Raw Basic Tone 2.dctl
-    ├── RMColor.h
-    ├── RMBasicData.h
-    ├── RMGuide.h
-    ├── RMLocalData.h
-    ├── RMPeaks.h
-    ├── LICENSE.txt
-    └── Adobe-DNG-SDK.txt
-```
+**吸管**　在混色器的 Target Color 选取想调的颜色，例如脸上的橙色，再拉下方三个 Target 滑块。它按取样颜色把调整分给相关色段，画面里其他相近颜色也会变。普通 HSL 滑块的数字保持原样，定向调整在内部叠加。单独取色不会改变画面，近灰色样本会被忽略。它不提供 LR 那种在画面上直接拖动的手势。选择器读到的颜色需要和节点输入一致，有后置 LUT 时建议先在 709 节点试。
 
-## 第一次使用
+## 速度与还原范围
 
-在调色页新建串行节点，从 **效果** 面板搜索 **DCTL**，把 Resolve FX 的 DCTL 效果拖到节点上，再在效果设置里选择上表中的工具。每个工具使用一个节点，这样可以独立调整和旁路。
+4K 调色时，先把高光和阴影保持为 0，可以跳过开销最大的邻域计算。需要两项时可以先开时间线代理预览或缓存节点，最后用原分辨率检查细节。代理会改变参与局部运算的像素，最终效果以全分辨率为准。M1 Pro 的实测中，五个节点连用并启用高光和阴影达不到 4K 25 帧实时播放。
 
-**先选 Input and Output。** 这个菜单应与当前节点实际收到的色域和亮度编码一致。三个工具默认都选 Rec.709 Gamma 2.4，输出格式跟随输入。
+本套基于 [RAWmakase](https://github.com/pch/rawmakase/tree/aad871d09cef1e3308afa733aee3f83b093701c0) 的开源实现和 Camera Raw 18.7 实测数据。视频没有相机原始传感器数据，校准是视频上的模拟。Basic 内部采用固定白点等参考值，并采样当前帧估算局部影调。强逆光、画面亮度突然变化或大幅度调整时，结果会与 Lightroom 有差异。各模块是独立视频节点，无法完全复制 RAW 显影中的合并运算。支持 SDR 调色，未经 HDR 母版验证。
 
-### S-Log3 → LogC3 → Rec.709
+## 安装与保留旧版
 
-| 节点 | 设置 |
-|---|---|
-| 01 · 输入转换 | 用色彩空间转换（CST）将素材实际拍摄色域 S-Gamut3.Cine 或 S-Gamut3 与 S-Log3 转为 ARRI Wide Gamut 3、LogC3 EI800。 |
-| 02 · Basic Tone 2 | 选 `AWG3 LogC3 EI800 Relative`，调整主体亮度和明暗层次，保留后续输出转换的高光处理。 |
-| 03 · 输出转换 | 用 CST 或匹配输入的胶片 LUT 转到 Rec.709 Gamma 2.4。若 LUT 已完成输出转换，避免重复转换。 |
-| 04 · HSL Color Mixer | 选 `Rec709 Gamma 2.4`，微调肤色、天空等局部颜色。 |
-| 05 · Color Grading | 选 `Rec709 Gamma 2.4`，调整冷暖关系与整体色调。 |
+- 如果电脑上已经有 RM_Camera_Raw_v2，无需再装。macOS 安装包未签名、未公证。也可以解压手动安装 ZIP。
+- 手动安装时，在项目设置里打开 LUT 文件夹，把整个 RM_Camera_Raw_v2 文件夹复制进去，保留所有 .h 和许可文件。macOS 标准目录为 `/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT`。
+- 更新 LUT 列表，重新选择 DCTL。列表没刷新时，保存工程后重启 Resolve。旧版 RM_Basic_Tone_2 和 RAWmakase 可以保留。安装包会更新 v2 同名文件，自行修改过的文件请先备份。
+- 需要停用时，先检查项目是否还依赖新版，再把 RM_Camera_Raw_v2 整个移出 LUT 目录并刷新。
 
-使用自动色彩管理时，按节点实际收到的信号选择格式，避免重复转换。三个工具都不能直接输入 S-Log3 或 LogC4。
+## 许可
 
-### 已经是 Rec.709 Gamma 2.4 的素材
-
-按 **Basic Tone 2 → HSL Color Mixer → Color Grading** 的顺序串联，三个节点都保持默认格式。若只需要调颜色，可跳过基础影调。
-
-| 格式 | Basic Tone 2 | HSL 和 Color Grading |
-|---|---|---|
-| Rec.709 Gamma 2.4 | `Rec709 Gamma 2.4` | `Rec709 Gamma 2.4` |
-| ARRI Wide Gamut 3 / LogC3 EI800 | `AWG3 LogC3 EI800 Relative` | `AWG3 LogC3 EI800` |
-| DaVinci Wide Gamut / Intermediate | 无直接输入模式 | `DWG Intermediate` |
-| 线性 ProPhoto D50 | `Linear ProPhoto S3 Reference`，仅供数值测试 | `Linear ProPhoto D50` |
-
-## 调整示例
-
-- **逆光人像**　从 Basic Tone 2 的 Highlights −35、Shadows +25 开始，再用 Exposure 调整面部亮度，用 Whites 和 Blacks 定亮端和黑位。曝光范围为 ±5 档，其余五项为 ±100。六项归零时直接返回输入。
-- **橙色偏浓**　先在 HSL Color Mixer 把 Orange Saturation 调到 −10，再根据肤色调整 Orange Luminance。每个颜色的三个滑块范围均为 ±100。
-- **冷阴影、暖高光**　在 Color Grading 中试用 Shadows Hue 220、Saturation 8，Highlights Hue 40、Saturation 6。Blending 控制各区重叠程度，Balance 负值偏向阴影，正值偏向高光。饱和度为零时，单独改变色相不会产生染色。
-
-## 性能与限制
-
-Basic Tone 2 的高光和阴影会参考画面整体与周围像素，采用 RAWmakase 空间算法的近似实现。快速摇镜、强反差边缘和大片过曝区域可能出现亮度波动或光晕。前级已裁掉的高光细节无法恢复。线性参考模式离开零点会带入默认影调，常规视频调色建议使用 LogC3 或 709 模式。
-
-M1 Pro 上用 3840×2160、25 fps 的 H.264 动态测试片，在 Fusion 页关闭代理，单独加载 Basic Tone 2。高光 −65、阴影 +55 时，LogC3 约 **13.2–13.5 fps**，709 约 **8.4–8.5 fps**。同场景旁路约 19.5–20.1 fps。数据为播放头速度，未计入额外 CST、胶片 LUT 或其他两个工具。建议给较慢的节点开启缓存。高光和阴影均归零时会跳过邻域采样。
-
-## 常见问题
-
-- **菜单中找不到工具**　确认添加了 Resolve FX 的 DCTL 效果，并更新 LUT 列表。
-- **报错找不到头文件**　检查两个文件夹内各自的 `RMColor.h` 和数据表是否完整，文件名与大小写须保持一致。
-- **画面突然变灰或过亮**　核对输入格式和节点位置，尤其检查是否把 LogC3 当作 709，或进行了两次输出转换。
-- **卸载或回退**　保存项目后退出 Resolve，将本次安装的两个工具文件夹移出 LUT 目录，按需恢复备份，再更新列表。依赖这些 DCTL 的历史项目需要相同路径的文件。
-
-## 来源与许可
-
-基于 [RAWmakase · aad871d0](https://github.com/pch/rawmakase/tree/aad871d09cef1e3308afa733aee3f83b093701c0) 的独立移植。与 Adobe Camera Raw 的结果可能有差异。本项目由社区独立维护。
-
-分发时请保留 [色彩工具 MIT 许可](RAWmakase/LICENSE.txt)、[基础影调 MIT 许可](RM_Basic_Tone_2/LICENSE.txt) 和 [Adobe DNG SDK 声明](RM_Basic_Tone_2/Adobe-DNG-SDK.txt)。
+RAWmakase © 2026 RAWmakase contributors，采用 MIT 许可。Adobe DNG SDK 相关数据另附条款。随包保留 LICENSE.txt 和 Adobe-DNG-SDK.txt。本项目为独立移植，与 Adobe、Blackmagic Design 无隶属关系。
